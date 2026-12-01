@@ -25,7 +25,7 @@ stays off (every request reports `Failed`, nothing is written).
 | Platform | Status |
 | --- | --- |
 | Android | Supported (Minimum API Level 24) — native `com.ezoic.sdk:ezoic-cmp-sdk:1.26.0` (brings `com.ezoic.sdk:ezoic-consent-core:1.26.0`) |
-| iOS | Supported (iOS 15+, Xcode 26.2+) — `EzoicCmpSDK` product of the `ezoic-swift-sdk-dist` Swift package 1.26.0 (up to next major) |
+| iOS | Supported (iOS 15+, Xcode 26.2+) — `EzoicCmpSDK` product of the `ezoic-swift-sdk-dist` Swift package 1.27.0 (up to next major) |
 | Editor / other platforms | Calls are safe no-ops: requests report `Failed`, getters return `null` |
 
 ## Installation
@@ -39,7 +39,7 @@ with the package at the root. In Unity, open
 **Window → Package Manager → + → Add package from git URL…** and enter:
 
 ```
-https://github.com/ezoic/ezoic-unity-sdk.git#cmp-sdk/v1.26.0
+https://github.com/ezoic/ezoic-unity-sdk.git#cmp-sdk/v1.27.0
 ```
 
 Or add it to `Packages/manifest.json`:
@@ -47,14 +47,14 @@ Or add it to `Packages/manifest.json`:
 ```json
 {
   "dependencies": {
-    "com.ezoic.cmp-sdk": "https://github.com/ezoic/ezoic-unity-sdk.git#cmp-sdk/v1.26.0"
+    "com.ezoic.cmp-sdk": "https://github.com/ezoic/ezoic-unity-sdk.git#cmp-sdk/v1.27.0"
   }
 }
 ```
 
-The `#cmp-sdk/v1.26.0` suffix pins a released version; `#upm/cmp-sdk` tracks the latest release.
+The `#cmp-sdk/v1.27.0` suffix pins a released version; `#upm/cmp-sdk` tracks the latest release.
 An alternative that installs straight from the `vX.Y.Z` tag,
-`https://github.com/ezoic/ezoic-unity-sdk.git?path=/com.ezoic.cmp-sdk~#v1.26.0`, requires
+`https://github.com/ezoic/ezoic-unity-sdk.git?path=/com.ezoic.cmp-sdk~#v1.27.0`, requires
 Unity to accept the `~` path (Unity normally skips folders ending in `~`); prefer the tag
 above.
 
@@ -66,14 +66,14 @@ above.
 This package's `Editor/EzoicCmpDependencies.xml` makes the Android Resolver add
 `com.ezoic.sdk:ezoic-cmp-sdk` (Maven Central) to your Gradle build, and the iOS Resolver add the
 `https://github.com/ezoic/ezoic-swift-sdk-dist.git` Swift package (up to next major from
-1.26.0) with its `EzoicCmpSDK` product to `UnityFramework`. Keep **Swift Package Manager
+1.27.0) with its `EzoicCmpSDK` product to `UnityFramework`. Keep **Swift Package Manager
 Integration** on in the iOS Resolver settings; there is no CocoaPod.
 
 **Without EDM.** Android: enable **Custom Main Gradle Template** and add
 `implementation 'com.ezoic.sdk:ezoic-cmp-sdk:1.26.0'` (with `mavenCentral()` in your
 repositories). iOS: in the generated Xcode project choose **File → Add Package
 Dependencies…**, enter `https://github.com/ezoic/ezoic-swift-sdk-dist.git`, **Up to Next
-Major Version** from `1.26.0`, and add the `EzoicCmpSDK` product to the `UnityFramework`
+Major Version** from `1.27.0`, and add the `EzoicCmpSDK` product to the `UnityFramework`
 target. A **Replace** build from Unity drops the package, so use **Append** or add it again.
 
 Set the iOS Deployment Target to **15.0 or higher** and the Android **Minimum API Level** to 24
@@ -131,6 +131,11 @@ EzoicCmp.PresentConsentIfRequired(result =>
   opted out, `Decided` with `RejectAll` = opted out ("Do Not Sell"), `Dismissed` = closed
   without saving.
 - **Elsewhere,** or when the CMP is off, both report `NotRequired`.
+- **iOS, App Tracking Transparency denied** (1.27.0+): if the user denied tracking (or it is
+  restricted), the CMP rejects consent by itself and shows no dialog. `PresentConsentIfRequired`
+  reports `Decided` with `RejectAll` (then `AlreadyDecided` once it is stored),
+  `PresentConsentSettings` reports `Decided` with `RejectAll` without opening anything, and
+  `IsPrivacyOptionsRequired` is `false`. If the user later allows tracking, the CMP asks again.
 
 Options:
 

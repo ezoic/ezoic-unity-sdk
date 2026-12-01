@@ -5,6 +5,11 @@ All notable changes to the Ezoic Ads Unity SDK are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.27.0] - 2026-12-01
+
+### Changed
+- iOS: if the user denied App Tracking Transparency, the Ezoic CMP now rejects consent automatically and shows no dialog; it asks again if the user later allows tracking. Uses native SDK 1.26.0 on Android and 1.27.0 on iOS. While tracking is denied (or restricted), `PresentConsentIfRequired` reports `Decided` with `RejectAll` (then `AlreadyDecided` once stored), `PresentConsentSettings` reports `Decided` with `RejectAll` without opening the dialog, and `IsPrivacyOptionsRequired` is `false`. The iOS `EzoicAdsSDK` Swift package pin moves to 1.27.0 (up to next major); Android stays on `com.ezoic.sdk:ezoic-ads-sdk:1.26.0`. No Unity API change.
+
 ## [1.26.0] - 2026-11-23
 
 ### Changed
