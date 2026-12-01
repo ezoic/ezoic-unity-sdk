@@ -18,7 +18,8 @@ Published tags never move, on either name.
    Central, and `ezoic-swift-sdk-dist` has the tag of the iOS version. CI's `jni-audit`,
    `cmp-removal-android`, `cmp-removal-ios` and `swift-bridge` jobs need them. The Android and
    iOS native SDKs can have their own version numbers (Android 1.22.3 went with iOS 1.23.2;
-   from 1.24.0 they share one); the packages' version `X.Y.Z` follows the Android one.
+   1.24.0 to 1.26.0 shared one; 1.27.0 is iOS 1.27.0 with Android 1.26.0); the packages' version
+   `X.Y.Z` follows the newer of the two.
 2. Bump `version` in `package.json` and `com.ezoic.cmp-sdk~/package.json`, the native pins in
    `Editor/EzoicDependencies.xml`, `com.ezoic.cmp-sdk~/Editor/EzoicCmpDependencies.xml` and
    `tools/swift-typecheck/Package.swift`, the install URLs in both READMEs, and both CHANGELOGs.
