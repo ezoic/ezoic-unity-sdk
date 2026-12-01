@@ -19,7 +19,7 @@
       </repositories>
     </androidPackage>
   </androidPackages>
-  <remoteSwiftPackage url="https://github.com/ezoic/ezoic-swift-sdk-dist.git" version="1.26.0" upToNextMajor="true">
+  <remoteSwiftPackage url="https://github.com/ezoic/ezoic-swift-sdk-dist.git" version="1.27.0" upToNextMajor="true">
     <swiftPackage name="EzoicCmpSDK" />
   </remoteSwiftPackage>
 </dependencies>
