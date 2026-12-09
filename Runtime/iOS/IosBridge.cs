@@ -515,7 +515,7 @@ namespace Ezoic.Ads.iOS
 
         // ================= Native externs (Runtime/Plugins/iOS/EzoicAdsUnityBridge.swift) =================
         // Names + parameter counts are kept in lockstep with the Swift @_cdecl exports by
-        // tools/audit-extern.py. Strings cross C#→Swift as UTF-8 (LPUTF8Str); bool crosses as Int32.
+        // tools~/audit-extern.py. Strings cross C#→Swift as UTF-8 (LPUTF8Str); bool crosses as Int32.
 
         [DllImport("__Internal", EntryPoint = "ezoic_unity_init_set_callbacks")]
         private static extern void ezoic_unity_init_set_callbacks(IdCallback onSuccess, IdMessageCallback onFailure);

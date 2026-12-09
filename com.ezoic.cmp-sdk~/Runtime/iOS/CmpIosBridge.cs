@@ -98,7 +98,7 @@ namespace Ezoic.Cmp.iOS
 
         // ================= Native externs (Runtime/Plugins/iOS/EzoicCmpUnityBridge.swift) =================
         // Names + parameter counts are kept in lockstep with the Swift @_cdecl exports by
-        // tools/audit-extern.py. Strings cross as UTF-8 (LPUTF8Str); bool crosses as Int32.
+        // tools~/audit-extern.py. Strings cross as UTF-8 (LPUTF8Str); bool crosses as Int32.
 
         [DllImport("__Internal", EntryPoint = "ezoic_cmp_unity_consent_set_callbacks")]
         private static extern void ezoic_cmp_unity_consent_set_callbacks(ConsentCallback onResult);

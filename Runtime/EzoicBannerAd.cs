@@ -72,12 +72,22 @@ namespace Ezoic.Ads
         private readonly BannerPosition _position;
         private readonly string _size;
 
+        // The banner lives in a container this wrapper owns, and Show()/Hide()/collapse toggle
+        // only the container. The EzoicBannerView's own visibility belongs to the native SDK: it
+        // hides a banner that would cover the US privacy notice card (and restores it), and it
+        // makes a banner VISIBLE when a load fills. Setting it here would undo the first and let
+        // the second undo Hide().
+        private AndroidJavaObject _container;
         private AndroidJavaObject _view;
         private BannerListenerProxy _proxy;
+        private WindowInsetsListenerProxy _insetsProxy;
         private volatile bool _destroyed;
         private volatile bool _createFailed;
         private volatile bool _userHidden;
         private volatile bool _collapsed;
+
+        // Last margins applied from the window insets (UI thread only).
+        private int _marginLeft = -1, _marginTop = -1, _marginRight = -1, _marginBottom = -1;
 
         /// <summary>Creates a banner and adds it to the Activity content view at <paramref name="position"/>.</summary>
         /// <param name="adUnitId">Ezoic ad unit identifier.</param>
@@ -91,6 +101,7 @@ namespace Ezoic.Ads
 
             EzoicMainThreadDispatcher.Init();
             _proxy = new BannerListenerProxy(this);
+            _insetsProxy = new WindowInsetsListenerProxy(ApplyInsets);
 
             AndroidBridge.RunOnUiThread(() =>
             {
@@ -101,15 +112,27 @@ namespace Ezoic.Ads
 
                 try
                 {
-                    var activity = AndroidBridge.Activity;
-                    _view = new AndroidJavaObject(JniNames.EzoicBannerView.Class, activity, _adUnitId);
-                    _view.Call(JniNames.EzoicBannerView.setListener, _proxy);
-                    _view.Call(JniNames.EzoicBannerView.setCollapseOnNoFill, _collapseOnNoFill);
-
-                    var gravity = GravityFor(_position);
-                    using (var layoutParams = new AndroidJavaObject(JniNames.Framework.FrameLayoutLayoutParams, WrapContent, WrapContent, gravity))
+                    using (var activity = AndroidBridge.Activity)
                     {
-                        activity.Call(JniNames.Framework.addContentView, _view, layoutParams);
+                        _container = new AndroidJavaObject(JniNames.Framework.FrameLayout, activity);
+                        _view = new AndroidJavaObject(JniNames.EzoicBannerView.Class, activity, _adUnitId);
+                        _view.Call(JniNames.EzoicBannerView.setListener, _proxy);
+                        _view.Call(JniNames.EzoicBannerView.setCollapseOnNoFill, _collapseOnNoFill);
+
+                        using (var bannerParams = new AndroidJavaObject(JniNames.Framework.FrameLayoutLayoutParams, WrapContent, WrapContent))
+                        {
+                            _container.Call(JniNames.Framework.addView, _view, bannerParams);
+                        }
+
+                        _container.Call(JniNames.Framework.setVisibility, ContainerVisibility());
+                        _container.Call(JniNames.Framework.setOnApplyWindowInsetsListener, _insetsProxy);
+
+                        using (var containerParams = new AndroidJavaObject(JniNames.Framework.FrameLayoutLayoutParams, WrapContent, WrapContent, GravityFor(_position)))
+                        {
+                            activity.Call(JniNames.Framework.addContentView, _container, containerParams);
+                        }
+
+                        _container.Call(JniNames.Framework.requestApplyInsets);
                     }
                 }
                 catch (Exception e)
@@ -169,27 +192,23 @@ namespace Ezoic.Ads
         public void Show()
         {
             _userHidden = false;
-            if (!_collapsed)
-            {
-                SetVisibility(VisibilityVisible);
-            }
+            ApplyContainerVisibility();
         }
 
-        /// <summary>Hides the banner without destroying it. No-op after <see cref="Destroy"/>.</summary>
+        /// <summary>
+        /// Hides the banner without destroying it, including from a load still in flight. No-op
+        /// after <see cref="Destroy"/>.
+        /// </summary>
         public void Hide()
         {
             _userHidden = true;
-            SetVisibility(VisibilityGone);
+            ApplyContainerVisibility();
         }
 
         internal void HandleSizeChanged(int width, int height)
         {
             _collapsed = height == 0;
-            if (!_userHidden && !_collapsed)
-            {
-                SetVisibility(VisibilityVisible);
-            }
-
+            ApplyContainerVisibility();
             RaiseSizeChanged(width, height);
         }
 
@@ -230,35 +249,66 @@ namespace Ezoic.Ads
 
             AndroidBridge.RunOnUiThread(() =>
             {
-                if (_view == null)
+                if (_view != null)
                 {
-                    return;
+                    try { _view.Call(JniNames.EzoicBannerView.stopLoading); } catch (Exception e) { Debug.LogException(e); }
+                    // Drop the listener first so no late callback reaches this destroyed wrapper,
+                    // and Java releases the proxy.
+                    try
+                    {
+                        AndroidBridge.CallVoid(_view, JniNames.EzoicBannerView.setListener,
+                            JniNames.EzoicBannerView.setListenerSignature, null);
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogException(e);
+                    }
+
+                    try { _view.Call(JniNames.EzoicBannerView.destroy); } catch (Exception e) { Debug.LogException(e); }
                 }
 
-                try { _view.Call(JniNames.EzoicBannerView.stopLoading); } catch (Exception e) { Debug.LogException(e); }
-                try { _view.Call(JniNames.EzoicBannerView.destroy); } catch (Exception e) { Debug.LogException(e); }
-
-                try
+                if (_container != null)
                 {
-                    using (var parent = _view.Call<AndroidJavaObject>(JniNames.Framework.getParent))
+                    try
                     {
-                        if (parent != null)
+                        AndroidBridge.CallVoid(_container, JniNames.Framework.setOnApplyWindowInsetsListener,
+                            JniNames.Signatures.setOnApplyWindowInsetsListener, null);
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogException(e);
+                    }
+
+                    try
+                    {
+                        using (var parent = _container.Call<AndroidJavaObject>(JniNames.Framework.getParent))
                         {
-                            parent.Call(JniNames.Framework.removeView, _view);
+                            if (parent != null)
+                            {
+                                parent.Call(JniNames.Framework.removeView, _container);
+                            }
                         }
                     }
-                }
-                catch (Exception e)
-                {
-                    Debug.LogException(e);
+                    catch (Exception e)
+                    {
+                        Debug.LogException(e);
+                    }
                 }
 
-                _view.Dispose();
+                _view?.Dispose();
                 _view = null;
+                _container?.Dispose();
+                _container = null;
+                _proxy = null;
+                _insetsProxy = null;
             });
         }
 
-        private void SetVisibility(int visibility)
+        private int ContainerVisibility() => _userHidden || _collapsed ? VisibilityGone : VisibilityVisible;
+
+        // Reads the flags when it runs on the UI thread, not when it is queued, so the last
+        // Show()/Hide()/size change wins whatever order the UI-thread work lands in.
+        private void ApplyContainerVisibility()
         {
             if (_destroyed)
             {
@@ -267,20 +317,89 @@ namespace Ezoic.Ads
 
             AndroidBridge.RunOnUiThread(() =>
             {
-                if (_destroyed || _view == null)
+                if (_destroyed || _container == null)
                 {
                     return;
                 }
 
                 try
                 {
-                    _view.Call(JniNames.Framework.setVisibility, visibility);
+                    _container.Call(JniNames.Framework.setVisibility, ContainerVisibility());
                 }
                 catch (Exception e)
                 {
                     Debug.LogException(e);
                 }
             });
+        }
+
+        // Window insets (px) -> container margins on the anchored edges, so the banner stays in
+        // the safe area like iOS' safeAreaLayoutGuide. A centered axis gets half of each side's
+        // inset: FrameLayout shifts a centered child by (start margin - end margin), so this
+        // centers it in the safe area. Runs on the UI thread (WindowInsetsListenerProxy).
+        private void ApplyInsets(int left, int top, int right, int bottom)
+        {
+            if (_destroyed || _container == null)
+            {
+                return;
+            }
+
+            int marginLeft, marginRight, marginTop, marginBottom;
+            switch (_position)
+            {
+                case BannerPosition.TopLeft:
+                case BannerPosition.BottomLeft:
+                    marginLeft = left;
+                    marginRight = 0;
+                    break;
+                case BannerPosition.TopRight:
+                case BannerPosition.BottomRight:
+                    marginLeft = 0;
+                    marginRight = right;
+                    break;
+                default:
+                    marginLeft = left / 2;
+                    marginRight = right / 2;
+                    break;
+            }
+
+            switch (_position)
+            {
+                case BannerPosition.Top:
+                case BannerPosition.TopLeft:
+                case BannerPosition.TopRight:
+                    marginTop = top;
+                    marginBottom = 0;
+                    break;
+                case BannerPosition.Center:
+                    marginTop = top / 2;
+                    marginBottom = bottom / 2;
+                    break;
+                default:
+                    marginTop = 0;
+                    marginBottom = bottom;
+                    break;
+            }
+
+            if (marginLeft == _marginLeft && marginTop == _marginTop && marginRight == _marginRight && marginBottom == _marginBottom)
+            {
+                return;
+            }
+
+            _marginLeft = marginLeft;
+            _marginTop = marginTop;
+            _marginRight = marginRight;
+            _marginBottom = marginBottom;
+            using (var layoutParams = _container.Call<AndroidJavaObject>(JniNames.Framework.getLayoutParams))
+            {
+                if (layoutParams == null)
+                {
+                    return;
+                }
+
+                layoutParams.Call(JniNames.Framework.setMargins, marginLeft, marginTop, marginRight, marginBottom);
+                _container.Call(JniNames.Framework.setLayoutParams, layoutParams);
+            }
         }
 
         // Composed android.view.Gravity constants (stable platform values).

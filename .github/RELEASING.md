@@ -18,12 +18,12 @@ Published tags never move, on either name.
    Central, and `ezoic-swift-sdk-dist` has the tag of the iOS version. CI's `jni-audit`,
    `cmp-removal-android`, `cmp-removal-ios` and `swift-bridge` jobs need them. The Android and
    iOS native SDKs can have their own version numbers (Android 1.22.3 went with iOS 1.23.2;
-   1.24.0 to 1.26.0 shared one; 1.27.0 is iOS 1.27.0 with Android 1.26.0); the packages' version
+   1.24.0 to 1.26.0 shared one; 1.27.0 is iOS 1.27.0 with Android 1.26.0; 1.28.0 shares one again); the packages' version
    `X.Y.Z` follows the newer of the two.
 2. Bump `version` in `package.json` and `com.ezoic.cmp-sdk~/package.json`, the native pins in
    `Editor/EzoicDependencies.xml`, `com.ezoic.cmp-sdk~/Editor/EzoicCmpDependencies.xml` and
-   `tools/swift-typecheck/Package.swift`, the install URLs in both READMEs, and both CHANGELOGs.
-   `python3 tools/validate-packages.py` must pass.
+   `tools~/swift-typecheck/Package.swift`, the install URLs in both READMEs, and both CHANGELOGs.
+   `python3 tools~/validate-packages.py` must pass.
 3. Merge to `master` with CI green, then push the tag `vX.Y.Z` on the merge commit.
 4. Check the **Release** workflow run: it validates the split tree and pushes `cmp-sdk/vX.Y.Z`.
 
@@ -55,3 +55,12 @@ on):
      **Replace** build). Building again into the same folder (Append) changes nothing.
    - **Include Ezoic CMP** off with `com.ezoic.cmp-sdk` installed: the build stops with the
      error that names the standalone package.
+5. (1.28.0) Banner behavior on a device, Android and iOS, with the sample's bottom banner:
+   - In a covered US state (or with a VPN), with the US privacy notice card up, the banner is
+     hidden and the card's buttons can be tapped; tapping **Show** does not bring it back while
+     the card is up.
+   - Tap **Load** then **Hide** at once: when the ad fills, it stays hidden until **Show**.
+   - Android 15+ with Target API Level 35+ (edge-to-edge): the bottom banner sits above the
+     navigation bar, a top banner below the status bar / cutout; rotate and check again.
+   - Show an interstitial and a rewarded ad and dismiss each: the sample logs that the SDK
+     destroyed it, and loading a new one works.

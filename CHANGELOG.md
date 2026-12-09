@@ -5,6 +5,23 @@ All notable changes to the Ezoic Ads Unity SDK are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.28.0] - 2026-12-09
+
+Bug fixes. Uses native SDK 1.28.0 on Android and iOS. No API change: the behavior changes below need nothing in your game, except that you no longer need to destroy a full-screen ad after it is dismissed.
+
+### Fixed
+- **Banners no longer cover the US privacy notice card.** While the card is on screen the native SDK hides a banner that would cover it; this package set the banner view's visibility itself (iOS on every size change and `Show()`, Android when an ad filled), which undid that, so a bottom banner could sit on top of the card's buttons. The banner is now inside a container this package owns, and `Show()`, `Hide()` and collapse change only the container.
+- **Android: `Hide()` during a load stays hidden.** `Load(); Hide();` showed the banner again when the ad arrived, because the native SDK makes a filled banner visible. The container keeps it hidden until `Show()`.
+- **Android: banners stay in the safe area.** A top or bottom banner is moved clear of the status bar, the navigation bar and a display cutout when the game draws behind them (edge-to-edge, the default from Android 15 with Target API Level 35+); before, a bottom banner could sit under the navigation bar. iOS already used the safe area.
+- **Android: `SetGDPRConsent(applies, null)` and `SetGPPConsent(null, …)` work.** A `null` string could fail to reach the native SDK (Unity cannot pick the Java method from a `null` argument), so the call was dropped with a logged exception. They are now called by exact JNI signature and pass a real `null`, which clears the value.
+- **Interstitial and rewarded ads are destroyed after use.** As in the other Ezoic SDKs, the ad is destroyed by itself after `OnDismissed`, or after `OnFailedToShow` when it was never shown; on iOS the bridge kept every spent ad until the game called `Destroy()`. Call `Destroy()` yourself only for an ad you load and never show; calling it again is harmless. On Android the native listener is cleared before the ad is destroyed.
+- **Android: fewer JNI references.** The current Activity reference taken for every call is released, and the native `EzoicAds` instance is looked up once instead of on every call and property read.
+- The Basic Integration sample no longer calls the SDK from every `OnGUI` pass; it updates its labels and buttons from SDK events.
+
+### Changed
+- Native pins: `com.ezoic.sdk:ezoic-ads-sdk:1.28.0` and the `ezoic-swift-sdk-dist` Swift package **exactly** 1.28.0 (both EDM manifests and the CI type-check package). The iOS pin was "up to next major", so an iOS build could resolve a newer native release than this package was tested with, while Android was always exact (earlier entries here that say "pin" for iOS meant that minimum). If you add the Swift package in Xcode yourself, choose **Exact Version** 1.28.0.
+- The repository's tooling moved from `tools/` to `tools~/`, so Unity no longer imports it into projects that install the package.
+
 ## [1.27.0] - 2026-12-01
 
 ### Changed

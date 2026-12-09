@@ -19,13 +19,13 @@ namespace Ezoic.Ads.Android
 
         public void onInterstitialAdShown(AndroidJavaObject interstitialAd)
         {
-            EzoicMainThreadDispatcher.Enqueue(_owner.RaiseShown);
+            EzoicMainThreadDispatcher.Enqueue(_owner.HandleShown);
         }
 
         public void onInterstitialAdFailedToShow(AndroidJavaObject interstitialAd, AndroidJavaObject error)
         {
             var message = AndroidBridge.ErrorMessage(error);
-            EzoicMainThreadDispatcher.Enqueue(() => _owner.RaiseFailedToShow(message));
+            EzoicMainThreadDispatcher.Enqueue(() => _owner.HandleFailedToShow(message));
         }
 
         public void onInterstitialAdImpression(AndroidJavaObject interstitialAd)
@@ -40,7 +40,7 @@ namespace Ezoic.Ads.Android
 
         public void onInterstitialAdDismissed(AndroidJavaObject interstitialAd)
         {
-            EzoicMainThreadDispatcher.Enqueue(_owner.RaiseDismissed);
+            EzoicMainThreadDispatcher.Enqueue(_owner.HandleDismissed);
         }
     }
 }

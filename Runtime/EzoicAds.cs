@@ -119,12 +119,11 @@ namespace Ezoic.Ads
             {
                 try
                 {
-                    using (var application = AndroidBridge.Activity.Call<AndroidJavaObject>(JniNames.Framework.getApplication))
-                    using (var sdkClass = new AndroidJavaClass(JniNames.EzoicAds.Class))
-                    using (var instance = sdkClass.CallStatic<AndroidJavaObject>(JniNames.EzoicAds.getInstance))
+                    using (var activity = AndroidBridge.Activity)
+                    using (var application = activity.Call<AndroidJavaObject>(JniNames.Framework.getApplication))
                     using (var nativeConfiguration = BuildConfiguration(domain, cmpEnabled, appPaid))
                     {
-                        instance.Call(JniNames.EzoicAds.initializeWithCallback, application, nativeConfiguration, proxy);
+                        AndroidBridge.Sdk.Call(JniNames.EzoicAds.initializeWithCallback, application, nativeConfiguration, proxy);
                     }
                 }
                 catch (Exception e)
@@ -163,13 +162,11 @@ namespace Ezoic.Ads
                 try
                 {
                     using (var activity = AndroidBridge.Activity)
-                    using (var sdkClass = new AndroidJavaClass(JniNames.EzoicAds.Class))
-                    using (var instance = sdkClass.CallStatic<AndroidJavaObject>(JniNames.EzoicAds.getInstance))
                     {
                         var method = settings
                             ? JniNames.EzoicAds.presentConsentSettingsWithListener
                             : JniNames.EzoicAds.presentConsentIfRequiredWithListener;
-                        instance.Call(method, activity, listener);
+                        AndroidBridge.Sdk.Call(method, activity, listener);
                     }
                 }
                 catch (Exception e)
@@ -191,11 +188,7 @@ namespace Ezoic.Ads
             {
                 try
                 {
-                    using (var sdkClass = new AndroidJavaClass(JniNames.EzoicAds.Class))
-                    using (var instance = sdkClass.CallStatic<AndroidJavaObject>(JniNames.EzoicAds.getInstance))
-                    {
-                        instance.Call(JniNames.EzoicAds.resetConsent);
-                    }
+                    AndroidBridge.Sdk.Call(JniNames.EzoicAds.resetConsent);
                 }
                 catch (Exception e)
                 {
@@ -216,9 +209,7 @@ namespace Ezoic.Ads
                 // The native getter reads volatile state, so it does not need the UI thread.
                 try
                 {
-                    using (var sdkClass = new AndroidJavaClass(JniNames.EzoicAds.Class))
-                    using (var instance = sdkClass.CallStatic<AndroidJavaObject>(JniNames.EzoicAds.getInstance))
-                    using (var required = instance.Call<AndroidJavaObject>(JniNames.EzoicAds.isConsentRequired))
+                    using (var required = AndroidBridge.Sdk.Call<AndroidJavaObject>(JniNames.EzoicAds.isConsentRequired))
                     {
                         return required == null ? (bool?)null : required.Call<bool>(JniNames.Framework.booleanValue);
                     }
@@ -245,9 +236,7 @@ namespace Ezoic.Ads
                 // The native getter reads volatile state, so it does not need the UI thread.
                 try
                 {
-                    using (var sdkClass = new AndroidJavaClass(JniNames.EzoicAds.Class))
-                    using (var instance = sdkClass.CallStatic<AndroidJavaObject>(JniNames.EzoicAds.getInstance))
-                    using (var required = instance.Call<AndroidJavaObject>(JniNames.EzoicAds.isPrivacyOptionsRequired))
+                    using (var required = AndroidBridge.Sdk.Call<AndroidJavaObject>(JniNames.EzoicAds.isPrivacyOptionsRequired))
                     {
                         return required == null ? (bool?)null : required.Call<bool>(JniNames.Framework.booleanValue);
                     }
@@ -276,11 +265,7 @@ namespace Ezoic.Ads
                 // A constant of the linked native library; no UI thread needed.
                 try
                 {
-                    using (var sdkClass = new AndroidJavaClass(JniNames.EzoicAds.Class))
-                    using (var instance = sdkClass.CallStatic<AndroidJavaObject>(JniNames.EzoicAds.getInstance))
-                    {
-                        return instance.Call<bool>(JniNames.EzoicAds.isBuiltInCmpIncluded);
-                    }
+                    return AndroidBridge.Sdk.Call<bool>(JniNames.EzoicAds.isBuiltInCmpIncluded);
                 }
                 catch (Exception e)
                 {
@@ -309,11 +294,7 @@ namespace Ezoic.Ads
             {
                 try
                 {
-                    using (var sdkClass = new AndroidJavaClass(JniNames.EzoicAds.Class))
-                    using (var instance = sdkClass.CallStatic<AndroidJavaObject>(JniNames.EzoicAds.getInstance))
-                    {
-                        instance.Call(JniNames.EzoicAds.setAppContent, lang, gen);
-                    }
+                    AndroidBridge.Sdk.Call(JniNames.EzoicAds.setAppContent, lang, gen);
                 }
                 catch (Exception e)
                 {
@@ -330,11 +311,7 @@ namespace Ezoic.Ads
             {
                 try
                 {
-                    using (var sdkClass = new AndroidJavaClass(JniNames.EzoicAds.Class))
-                    using (var instance = sdkClass.CallStatic<AndroidJavaObject>(JniNames.EzoicAds.getInstance))
-                    {
-                        instance.Call(JniNames.EzoicAds.trackPageview);
-                    }
+                    AndroidBridge.Sdk.Call(JniNames.EzoicAds.trackPageview);
                 }
                 catch (Exception e)
                 {
@@ -359,11 +336,11 @@ namespace Ezoic.Ads
             {
                 try
                 {
-                    using (var sdkClass = new AndroidJavaClass(JniNames.EzoicAds.Class))
-                    using (var instance = sdkClass.CallStatic<AndroidJavaObject>(JniNames.EzoicAds.getInstance))
-                    {
-                        instance.Call(JniNames.EzoicAds.setGDPRConsent, applies, consentString);
-                    }
+                    // By descriptor: a null consentString must reach the SDK as null (it removes
+                    // IABTCF_TCString; "" would store an empty string), and Unity cannot pick the
+                    // overload from a null argument.
+                    AndroidBridge.CallVoid(AndroidBridge.Sdk, JniNames.EzoicAds.setGDPRConsent,
+                        JniNames.EzoicAds.setGDPRConsentSignature, applies, consentString);
                 }
                 catch (Exception e)
                 {
@@ -386,11 +363,9 @@ namespace Ezoic.Ads
             {
                 try
                 {
-                    using (var sdkClass = new AndroidJavaClass(JniNames.EzoicAds.Class))
-                    using (var instance = sdkClass.CallStatic<AndroidJavaObject>(JniNames.EzoicAds.getInstance))
-                    {
-                        instance.Call(JniNames.EzoicAds.setGPPConsent, gppString, sectionIds);
-                    }
+                    // By descriptor, like SetGDPRConsent: null removes the IABGPP_* value, unlike "".
+                    AndroidBridge.CallVoid(AndroidBridge.Sdk, JniNames.EzoicAds.setGPPConsent,
+                        JniNames.EzoicAds.setGPPConsentSignature, gppString, sectionIds);
                 }
                 catch (Exception e)
                 {
@@ -407,11 +382,7 @@ namespace Ezoic.Ads
             {
                 try
                 {
-                    using (var sdkClass = new AndroidJavaClass(JniNames.EzoicAds.Class))
-                    using (var instance = sdkClass.CallStatic<AndroidJavaObject>(JniNames.EzoicAds.getInstance))
-                    {
-                        instance.Call(JniNames.EzoicAds.setSubjectToCOPPA, subject);
-                    }
+                    AndroidBridge.Sdk.Call(JniNames.EzoicAds.setSubjectToCOPPA, subject);
                 }
                 catch (Exception e)
                 {
@@ -420,18 +391,26 @@ namespace Ezoic.Ads
             });
         }
 
+        private static string _version;
+
         /// <summary>Native Ezoic Ads SDK version. Empty string on unsupported platforms.</summary>
         public static string Version
         {
             get
             {
-                // Reading a static final String constant via JNI is thread-safe from any attached
-                // thread (no View or lifecycle work), so it does not need the UI thread.
+                // A static final String constant of the linked library: read it once. Reading it
+                // via JNI is thread-safe from any attached thread (no View or lifecycle work), so
+                // it does not need the UI thread.
+                if (_version != null)
+                {
+                    return _version;
+                }
+
                 try
                 {
                     using (var sdkClass = new AndroidJavaClass(JniNames.EzoicAds.Class))
                     {
-                        return sdkClass.GetStatic<string>(JniNames.EzoicAds.VERSION);
+                        return _version = sdkClass.GetStatic<string>(JniNames.EzoicAds.VERSION) ?? string.Empty;
                     }
                 }
                 catch (Exception e)

@@ -6,7 +6,7 @@
 //  published EzoicAdsSDK xcframework. Every export is prefixed
 //  `ezoic_unity_` and declared `@_cdecl` so IL2CPP can bind it via
 //  [DllImport("__Internal")]. The C# extern set and this export set are kept in
-//  lockstep by tools/audit-extern.py (name + parameter-count equality, both
+//  lockstep by tools~/audit-extern.py (name + parameter-count equality, both
 //  directions).
 //
 //  ==========================================================================
@@ -100,25 +100,41 @@ private var rewardedUserEarnedRewardCb: IdRewardCallback?
 // and its delegate adapter; the SDK holds the adapter only weakly, so the entry
 // is what keeps the adapter alive. Destroy removes the entry, releasing both.
 
+/// The banner sits in `container`, a plain view this bridge owns, and the bridge
+/// positions, sizes and shows/hides only the container. The banner view's own
+/// `isHidden` belongs to the native SDK: it hides a banner that would cover the
+/// US privacy notice card and restores it afterwards, and it un-hides a banner
+/// when a load fills. Setting `isHidden` on the banner here would undo the first
+/// (the banner covers the card's buttons) and let the second undo Hide().
 private final class BannerEntry {
     let view: EzoicBannerView
+    let container: UIView
     let adapter: BannerDelegateAdapter
     let size: String?
     let position: Int32
     var widthConstraint: NSLayoutConstraint?
     var heightConstraint: NSLayoutConstraint?
     var userHidden: Bool = false
+    var collapsed: Bool = false
     init(view: EzoicBannerView, adapter: BannerDelegateAdapter, size: String?, position: Int32) {
         self.view = view
+        self.container = UIView()
         self.adapter = adapter
         self.size = size
         self.position = position
+    }
+
+    /// Visible iff the game has not hidden it and it is not collapsed (height 0).
+    func applyVisibility() {
+        container.isHidden = userHidden || collapsed
     }
 }
 
 private final class InterstitialEntry {
     let ad: EzoicInterstitialAd
     let adapter: InterstitialDelegateAdapter
+    /// Presented at least once; a later failed-to-show is a repeat show() of a spent ad.
+    var shown = false
     init(ad: EzoicInterstitialAd, adapter: InterstitialDelegateAdapter) {
         self.ad = ad
         self.adapter = adapter
@@ -128,6 +144,8 @@ private final class InterstitialEntry {
 private final class RewardedEntry {
     let ad: EzoicRewardedAd
     let adapter: RewardedDelegateAdapter
+    /// Presented at least once; a later failed-to-show is a repeat show() of a spent ad.
+    var shown = false
     init(ad: EzoicRewardedAd, adapter: RewardedDelegateAdapter) {
         self.ad = ad
         self.adapter = adapter
@@ -142,10 +160,32 @@ private var rewardedRegistry: [Int32: RewardedEntry] = [:]
 // registries). If C# Destroy() runs while a load is still in flight there is no
 // registry entry to remove, so the id is recorded here; the load completion then
 // destroys the freshly-loaded ad instead of registering it (which would leak the
-// native ad and fire loadedCb for an id C# already dropped).
+// native ad and fire loadedCb for an id C# already dropped). Only ids whose load
+// is in flight (the loading sets) are tombstoned, so a Destroy() after the ad was
+// already released (auto-destroyed after dismissal) leaves nothing behind.
 
+private var loadingInterstitialIds: Set<Int32> = []
+private var loadingRewardedIds: Set<Int32> = []
 private var destroyedPendingInterstitialIds: Set<Int32> = []
 private var destroyedPendingRewardedIds: Set<Int32> = []
+
+// MARK: - Auto-destroy (main-thread only). A full-screen ad is single-use: once it
+// is dismissed, or fails to show before it was ever shown, the bridge destroys it
+// and drops its entry, as the other Ezoic wrappers do, so a spent ad never stays in
+// the registry. Deferred one main-queue turn so the SDK finishes the delegate call
+// that triggered it first. C#'s own Destroy() then finds no entry and does nothing.
+
+private func releaseInterstitial(_ id: Int32) {
+    DispatchQueue.main.async {
+        interstitialRegistry.removeValue(forKey: id)?.ad.destroy()
+    }
+}
+
+private func releaseRewarded(_ id: Int32) {
+    DispatchQueue.main.async {
+        rewardedRegistry.removeValue(forKey: id)?.ad.destroy()
+    }
+}
 
 // MARK: - Small helpers.
 
@@ -230,18 +270,32 @@ private func bannerSize(from size: String?) -> CGSize {
     return CGSize(width: 320, height: 50)
 }
 
-/// Adds the banner to the current root view with safe-area position constraints, an
-/// explicit width (see bannerSize) and a zero height that the size-changed delegate
-/// expands on fill, if it is not already in the view tree.
+/// Adds the banner's container to the current root view with safe-area position
+/// constraints, an explicit width (see bannerSize) and a zero height that the
+/// size-changed delegate expands on fill, and pins the banner to the container's
+/// edges, if the container is not already in the view tree.
 /// Idempotent; resolves the host view at call time. Position ints match
 /// Ezoic.Ads.BannerPosition:
 /// Top=0, Bottom=1, TopLeft=2, TopRight=3, BottomLeft=4, BottomRight=5, Center=6.
 private func attachBannerIfNeeded(_ entry: BannerEntry) {
-    let view = entry.view
+    let view = entry.container
     guard view.superview == nil else { return }
     guard let host = currentRootViewController()?.view else { return }
 
+    let banner = entry.view
+    if banner.superview !== view {
+        banner.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(banner)
+        NSLayoutConstraint.activate([
+            banner.topAnchor.constraint(equalTo: view.topAnchor),
+            banner.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            banner.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            banner.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        ])
+    }
+
     view.translatesAutoresizingMaskIntoConstraints = false
+    entry.applyVisibility()
     host.addSubview(view)
 
     let guide = host.safeAreaLayoutGuide
@@ -307,8 +361,9 @@ private final class BannerDelegateAdapter: EzoicBannerViewDelegate {
         if let entry = bannerRegistry[id] {
             entry.widthConstraint?.constant = size.width
             entry.heightConstraint?.constant = size.height
-            // Visible iff !userHidden && !collapsed (height 0).
-            entry.view.isHidden = entry.userHidden || size.height == 0
+            // Only the container: see BannerEntry.
+            entry.collapsed = size.height == 0
+            entry.applyVisibility()
         }
         bannerSizeChangedCb?(id, Int32(size.width.rounded()), Int32(size.height.rounded()))
     }
@@ -319,11 +374,14 @@ private final class InterstitialDelegateAdapter: EzoicInterstitialAdDelegate {
     init(id: Int32) { self.id = id }
 
     func interstitialAdDidPresent(_ interstitialAd: EzoicInterstitialAd) {
+        interstitialRegistry[id]?.shown = true
         interstitialShownCb?(id)
     }
 
     func interstitialAd(_ interstitialAd: EzoicInterstitialAd, didFailToPresentWithError error: EzoicError) {
         fire(interstitialFailedToShowCb, id, error.localizedDescription)
+        // Never shown: spent. Shown: a repeat show(); dismissal releases it.
+        if interstitialRegistry[id]?.shown == false { releaseInterstitial(id) }
     }
 
     func interstitialAdDidRecordImpression(_ interstitialAd: EzoicInterstitialAd) {
@@ -336,6 +394,7 @@ private final class InterstitialDelegateAdapter: EzoicInterstitialAdDelegate {
 
     func interstitialAdDidDismiss(_ interstitialAd: EzoicInterstitialAd) {
         interstitialDismissedCb?(id)
+        releaseInterstitial(id)
     }
 }
 
@@ -344,11 +403,14 @@ private final class RewardedDelegateAdapter: EzoicRewardedAdDelegate {
     init(id: Int32) { self.id = id }
 
     func rewardedAdDidPresent(_ rewardedAd: EzoicRewardedAd) {
+        rewardedRegistry[id]?.shown = true
         rewardedShownCb?(id)
     }
 
     func rewardedAd(_ rewardedAd: EzoicRewardedAd, didFailToPresentWithError error: EzoicError) {
         fire(rewardedFailedToShowCb, id, error.localizedDescription)
+        // Never shown: spent. Shown: a repeat show(); dismissal releases it.
+        if rewardedRegistry[id]?.shown == false { releaseRewarded(id) }
     }
 
     func rewardedAdDidRecordImpression(_ rewardedAd: EzoicRewardedAd) {
@@ -366,6 +428,7 @@ private final class RewardedDelegateAdapter: EzoicRewardedAdDelegate {
 
     func rewardedAdDidDismiss(_ rewardedAd: EzoicRewardedAd) {
         rewardedDismissedCb?(id)
+        releaseRewarded(id)
     }
 }
 
@@ -604,7 +667,7 @@ public func ezoic_unity_banner_load(_ id: Int32) {
         // succeed with nothing on screen. Report a non-terminal load failure and
         // keep the instance registered so a later Load() can retry once a root VC
         // exists (matches the Android OnLoadFailed-when-unattached path).
-        guard entry.view.superview != nil else {
+        guard entry.container.superview != nil else {
             fire(bannerLoadFailedCb, id, "Ezoic Ads: no root view controller available to attach the banner.")
             return
         }
@@ -621,8 +684,9 @@ public func ezoic_unity_banner_show(_ id: Int32) {
     DispatchQueue.main.async {
         guard let entry = bannerRegistry[id] else { return }
         entry.userHidden = false
-        // Do not force-visible a collapsed native view.
-        entry.view.isHidden = entry.view.isCollapsed
+        // A collapsed banner stays hidden; the native SDK's own hiding (US notice card)
+        // stays in force because only the container is touched.
+        entry.applyVisibility()
     }
 }
 
@@ -631,7 +695,7 @@ public func ezoic_unity_banner_hide(_ id: Int32) {
     DispatchQueue.main.async {
         guard let entry = bannerRegistry[id] else { return }
         entry.userHidden = true
-        entry.view.isHidden = true
+        entry.applyVisibility()
     }
 }
 
@@ -648,7 +712,8 @@ public func ezoic_unity_banner_destroy(_ id: Int32) {
         guard let entry = bannerRegistry.removeValue(forKey: id) else { return }
         entry.view.stopLoading()
         entry.view.destroy()
-        entry.view.removeFromSuperview()
+        entry.view.delegate = nil
+        entry.container.removeFromSuperview()
     }
 }
 
@@ -657,12 +722,14 @@ public func ezoic_unity_banner_destroy(_ id: Int32) {
 @_cdecl("ezoic_unity_interstitial_load")
 public func ezoic_unity_interstitial_load(_ id: Int32, _ adUnitId: Int32) {
     DispatchQueue.main.async {
-        guard interstitialRegistry[id] == nil else {
+        guard interstitialRegistry[id] == nil, !loadingInterstitialIds.contains(id) else {
             fire(interstitialLoadFailedCb, id, "Ezoic Ads: interstitial instance id is already in use.")
             return
         }
+        loadingInterstitialIds.insert(id)
         EzoicInterstitialAd.load(adUnitIdentifier: Int(adUnitId)) { result in
             DispatchQueue.main.async {
+                loadingInterstitialIds.remove(id)
                 switch result {
                 case .success(let ad):
                     // Destroy() ran mid-load: discard the tombstone and the ad
@@ -701,9 +768,10 @@ public func ezoic_unity_interstitial_show(_ id: Int32) {
 public func ezoic_unity_interstitial_destroy(_ id: Int32) {
     DispatchQueue.main.async {
         guard let entry = interstitialRegistry.removeValue(forKey: id) else {
-            // No entry yet: a load may be in flight. Tombstone the id so the
-            // completion destroys the ad instead of registering it.
-            destroyedPendingInterstitialIds.insert(id)
+            // No entry: if its load is in flight, tombstone the id so the
+            // completion destroys the ad instead of registering it. Otherwise the
+            // ad is already gone (failed load, or released after dismissal).
+            if loadingInterstitialIds.contains(id) { destroyedPendingInterstitialIds.insert(id) }
             return
         }
         entry.ad.destroy()
@@ -715,12 +783,14 @@ public func ezoic_unity_interstitial_destroy(_ id: Int32) {
 @_cdecl("ezoic_unity_rewarded_load")
 public func ezoic_unity_rewarded_load(_ id: Int32, _ adUnitId: Int32) {
     DispatchQueue.main.async {
-        guard rewardedRegistry[id] == nil else {
+        guard rewardedRegistry[id] == nil, !loadingRewardedIds.contains(id) else {
             fire(rewardedLoadFailedCb, id, "Ezoic Ads: rewarded instance id is already in use.")
             return
         }
+        loadingRewardedIds.insert(id)
         EzoicRewardedAd.load(adUnitIdentifier: Int(adUnitId)) { result in
             DispatchQueue.main.async {
+                loadingRewardedIds.remove(id)
                 switch result {
                 case .success(let ad):
                     // Destroy() ran mid-load: discard the tombstone and the ad
@@ -759,9 +829,10 @@ public func ezoic_unity_rewarded_show(_ id: Int32) {
 public func ezoic_unity_rewarded_destroy(_ id: Int32) {
     DispatchQueue.main.async {
         guard let entry = rewardedRegistry.removeValue(forKey: id) else {
-            // No entry yet: a load may be in flight. Tombstone the id so the
-            // completion destroys the ad instead of registering it.
-            destroyedPendingRewardedIds.insert(id)
+            // No entry: if its load is in flight, tombstone the id so the
+            // completion destroys the ad instead of registering it. Otherwise the
+            // ad is already gone (failed load, or released after dismissal).
+            if loadingRewardedIds.contains(id) { destroyedPendingRewardedIds.insert(id) }
             return
         }
         entry.ad.destroy()

@@ -61,10 +61,36 @@ namespace Ezoic.Ads.Samples
         private bool _rewardedLoading;
         private bool _disposed;
 
+        // State the UI shows, updated from SDK events. OnGUI runs several times per frame, so it
+        // reads only these fields: each SDK getter is a native call (JNI on Android).
+        private string _sdkVersion;
+        private bool? _consentRequired;
+        private bool? _privacyOptionsRequired;
+        private bool _interstitialReady;
+        private bool _rewardedReady;
+
         private void Start()
         {
+            _sdkVersion = EzoicAds.Version;
             Log("Ready. Set your domain + ad unit ids, then tap Initialize.");
-            Log("SDK version: " + Describe(EzoicAds.Version) + ", Ezoic CMP included: " + EzoicAds.IsBuiltInCmpIncluded);
+            Log("SDK version: " + Describe(_sdkVersion) + ", Ezoic CMP included: " + EzoicAds.IsBuiltInCmpIncluded);
+            RefreshConsentState();
+        }
+
+        // The app may come back from the background with consent state changed (e.g. the US
+        // settings finished loading): read it again then, not every frame.
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (hasFocus && !_disposed)
+            {
+                RefreshConsentState();
+            }
+        }
+
+        private void RefreshConsentState()
+        {
+            _consentRequired = EzoicAds.IsConsentRequired;
+            _privacyOptionsRequired = EzoicAds.IsPrivacyOptionsRequired;
         }
 
         private void OnDestroy()
@@ -93,7 +119,7 @@ namespace Ezoic.Ads.Samples
             GUILayout.BeginArea(new Rect(10f, 10f, scaledWidth - 20f, scaledHeight - 20f));
 
             GUILayout.Label("Ezoic Ads — Basic Integration");
-            GUILayout.Label("Initialized: " + EzoicAds.IsInitialized + "   |   SDK: " + Describe(EzoicAds.Version));
+            GUILayout.Label("Initialized: " + EzoicAds.IsInitialized + "   |   SDK: " + Describe(_sdkVersion));
 
             DrawInitializeSection();
             DrawConsentSection();
@@ -122,9 +148,7 @@ namespace Ezoic.Ads.Samples
         private void DrawConsentSection()
         {
             GUILayout.Space(6f);
-            bool? required = EzoicAds.IsConsentRequired;
-            bool? options = EzoicAds.IsPrivacyOptionsRequired;
-            GUILayout.Label("Consent required: " + Describe(required) + "   |   Privacy options required: " + Describe(options));
+            GUILayout.Label("Consent required: " + Describe(_consentRequired) + "   |   Privacy options required: " + Describe(_privacyOptionsRequired));
             GUILayout.BeginHorizontal();
             // In a real app, show this entry point unless IsPrivacyOptionsRequired is false
             // (false outside GDPR regions and covered US states); TCF requires it to be always
@@ -133,12 +157,17 @@ namespace Ezoic.Ads.Samples
             if (GUILayout.Button("Privacy settings"))
             {
                 Log("PresentConsentSettings()…");
-                EzoicAds.PresentConsentSettings(result => Log("Consent settings: " + result));
+                EzoicAds.PresentConsentSettings(result =>
+                {
+                    Log("Consent settings: " + result);
+                    RefreshConsentState();
+                });
             }
             if (GUILayout.Button("Reset consent"))
             {
                 Log("ResetConsent().");
                 EzoicAds.ResetConsent();
+                RefreshConsentState();
             }
             GUILayout.EndHorizontal();
         }
@@ -177,7 +206,7 @@ namespace Ezoic.Ads.Samples
             {
                 LoadInterstitial();
             }
-            GUI.enabled = _interstitial != null && _interstitial.IsLoaded;
+            GUI.enabled = _interstitialReady;
             if (GUILayout.Button("Show"))
             {
                 ShowInterstitial();
@@ -196,7 +225,7 @@ namespace Ezoic.Ads.Samples
             {
                 LoadRewarded();
             }
-            GUI.enabled = _rewarded != null && _rewarded.IsLoaded;
+            GUI.enabled = _rewardedReady;
             if (GUILayout.Button("Show"))
             {
                 ShowRewarded();
@@ -231,9 +260,10 @@ namespace Ezoic.Ads.Samples
                     return;
                 }
 
+                RefreshConsentState();
                 if (success)
                 {
-                    Log("Initialize: success. SDK version " + Describe(EzoicAds.Version));
+                    Log("Initialize: success. SDK version " + Describe(_sdkVersion));
                 }
                 else
                 {
@@ -248,6 +278,7 @@ namespace Ezoic.Ads.Samples
                 if (!_disposed)
                 {
                     Log("Consent: " + result);
+                    RefreshConsentState();
                 }
             });
         }
@@ -368,12 +399,13 @@ namespace Ezoic.Ads.Samples
                     }
 
                     _interstitial = ad;
+                    _interstitialReady = ad.IsLoaded;
                     ad.OnShown += OnInterstitialShown;
                     ad.OnFailedToShow += OnInterstitialFailedToShow;
                     ad.OnDismissed += OnInterstitialDismissed;
                     ad.OnImpression += OnInterstitialImpression;
                     ad.OnClicked += OnInterstitialClicked;
-                    Log("Interstitial event: onLoaded (IsLoaded=" + ad.IsLoaded + ").");
+                    Log("Interstitial event: onLoaded (IsLoaded=" + _interstitialReady + ").");
                 },
                 onFailed: error =>
                 {
@@ -389,13 +421,14 @@ namespace Ezoic.Ads.Samples
 
         private void ShowInterstitial()
         {
-            if (_interstitial == null || !_interstitial.IsLoaded)
+            if (_interstitial == null || !_interstitialReady)
             {
                 Log("Interstitial: Show ignored — load one first.");
                 return;
             }
 
             Log("Interstitial: Show().");
+            _interstitialReady = false; // single-use
             _interstitial.Show();
         }
 
@@ -411,8 +444,10 @@ namespace Ezoic.Ads.Samples
             _interstitial.OnDismissed -= OnInterstitialDismissed;
             _interstitial.OnImpression -= OnInterstitialImpression;
             _interstitial.OnClicked -= OnInterstitialClicked;
+            // A no-op when the SDK already destroyed it (after OnDismissed / OnFailedToShow).
             _interstitial.Destroy();
             _interstitial = null;
+            _interstitialReady = false;
         }
 
         private void OnInterstitialShown()
@@ -423,11 +458,15 @@ namespace Ezoic.Ads.Samples
         private void OnInterstitialFailedToShow(string error)
         {
             Log("Interstitial event: OnFailedToShow — " + Describe(error));
+            _interstitialReady = false;
         }
 
         private void OnInterstitialDismissed()
         {
-            Log("Interstitial event: OnDismissed.");
+            // The SDK destroys a dismissed ad by itself; drop our reference and load a new one
+            // for the next break.
+            Log("Interstitial event: OnDismissed (ad destroyed by the SDK).");
+            DestroyInterstitial();
         }
 
         private void OnInterstitialImpression()
@@ -466,13 +505,14 @@ namespace Ezoic.Ads.Samples
                     }
 
                     _rewarded = ad;
+                    _rewardedReady = ad.IsLoaded;
                     ad.OnUserEarnedReward += OnRewardedUserEarnedReward;
                     ad.OnShown += OnRewardedShown;
                     ad.OnFailedToShow += OnRewardedFailedToShow;
                     ad.OnDismissed += OnRewardedDismissed;
                     ad.OnImpression += OnRewardedImpression;
                     ad.OnClicked += OnRewardedClicked;
-                    Log("Rewarded event: onLoaded (IsLoaded=" + ad.IsLoaded + ").");
+                    Log("Rewarded event: onLoaded (IsLoaded=" + _rewardedReady + ").");
                 },
                 onFailed: error =>
                 {
@@ -488,13 +528,14 @@ namespace Ezoic.Ads.Samples
 
         private void ShowRewarded()
         {
-            if (_rewarded == null || !_rewarded.IsLoaded)
+            if (_rewarded == null || !_rewardedReady)
             {
                 Log("Rewarded: Show ignored — load one first.");
                 return;
             }
 
             Log("Rewarded: Show().");
+            _rewardedReady = false; // single-use
             _rewarded.Show();
         }
 
@@ -511,8 +552,10 @@ namespace Ezoic.Ads.Samples
             _rewarded.OnDismissed -= OnRewardedDismissed;
             _rewarded.OnImpression -= OnRewardedImpression;
             _rewarded.OnClicked -= OnRewardedClicked;
+            // A no-op when the SDK already destroyed it (after OnDismissed / OnFailedToShow).
             _rewarded.Destroy();
             _rewarded = null;
+            _rewardedReady = false;
         }
 
         private void OnRewardedUserEarnedReward(string type, int amount)
@@ -528,11 +571,14 @@ namespace Ezoic.Ads.Samples
         private void OnRewardedFailedToShow(string error)
         {
             Log("Rewarded event: OnFailedToShow — " + Describe(error));
+            _rewardedReady = false;
         }
 
         private void OnRewardedDismissed()
         {
-            Log("Rewarded event: OnDismissed.");
+            // The SDK destroys a dismissed ad by itself; drop our reference.
+            Log("Rewarded event: OnDismissed (ad destroyed by the SDK).");
+            DestroyRewarded();
         }
 
         private void OnRewardedImpression()

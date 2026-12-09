@@ -7,7 +7,7 @@ namespace Ezoic.Cmp.Android
     /// name. Platform-independent (no JNI types) so it compiles everywhere and is unit tested;
     /// <see cref="ConsentOutcomeListenerProxy"/> supplies the JNI reads.
     /// </summary>
-    // Copy of com.ezoic.ads' Ezoic.Ads.Android.ConsentOutcomeMapping (the packages share no assembly); tools/tests~ runs the
+    // Copy of com.ezoic.ads' Ezoic.Ads.Android.ConsentOutcomeMapping (the packages share no assembly); tools~/tests~ runs the
     // same cases against both.
     internal static class ConsentOutcomeMapping
     {

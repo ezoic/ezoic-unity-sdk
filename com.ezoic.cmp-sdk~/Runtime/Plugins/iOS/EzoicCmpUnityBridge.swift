@@ -4,7 +4,7 @@
 //
 //  C-ABI shim between Runtime/iOS/CmpIosBridge.cs and the EzoicCmpSDK library.
 //  Every export is prefixed `ezoic_cmp_unity_` and declared `@_cdecl` so IL2CPP
-//  can bind it via [DllImport("__Internal")]; tools/audit-extern.py keeps the C#
+//  can bind it via [DllImport("__Internal")]; tools~/audit-extern.py keeps the C#
 //  extern set and this export set in lockstep.
 //
 //  This file compiles into the same module (UnityFramework) as com.ezoic.ads'
