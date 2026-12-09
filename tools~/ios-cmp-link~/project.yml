@@ -3,7 +3,8 @@
 # links the EzoicAdsSDK product of ezoic-swift-sdk-dist, as EDM adds it. check.sh builds it as
 # is, then after the "Include Ezoic CMP" off edit (tools~/cmp-transform~), and checks which
 # build has the CMP. EZOIC_DIST_VERSION is replaced with the version in
-# Editor/EzoicDependencies.xml.
+# Editor/EzoicDependencies.xml, pinned exactly as EDM does for a remoteSwiftPackage without
+# upToNextMajor/upToNextMinor.
 name: Unity-iPhone
 options:
   deploymentTarget:
@@ -11,7 +12,7 @@ options:
 packages:
   ezoic-swift-sdk-dist:
     url: https://github.com/ezoic/ezoic-swift-sdk-dist.git
-    majorVersion: EZOIC_DIST_VERSION
+    exactVersion: EZOIC_DIST_VERSION
 targets:
   UnityFramework:
     type: framework
