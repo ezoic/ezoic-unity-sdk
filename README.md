@@ -502,6 +502,9 @@ Constructor `EzoicBannerAd(int adUnitId, BannerPosition position, string size = 
 `Hide()`, `Destroy()`. Property: `CollapseOnNoFill` (default `true`) collapses the view after a
 terminal no-fill when nothing is displayed. Events: `OnLoaded`, `OnLoadFailed(string)`,
 `OnClicked`, `OnImpression`, `OnSizeChanged(int width, int height)` (dp/pt; `0, 0` on collapse).
+Calling `Load()` again while a load is running does not raise `OnLoadFailed`: the native SDK
+(1.28.0+) answers it with `LoadInProgress` (code 3007), which this package drops, and the running
+load still raises `OnLoaded` or `OnLoadFailed` itself.
 
 ### `EzoicInterstitialAd`
 

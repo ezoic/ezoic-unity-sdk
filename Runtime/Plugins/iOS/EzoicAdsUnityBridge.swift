@@ -74,6 +74,9 @@ private var initFailureCb: IdMessageCallback?
 private var consentResultCb: IdConsentCallback?
 
 private var bannerLoadedCb: IdCallback?
+/// `EzoicError.loadInProgress.code` (native 1.28.0+). See EzoicErrorCodes.cs.
+private let ezoicLoadInProgressCode = 3007
+
 private var bannerLoadFailedCb: IdMessageCallback?
 private var bannerClickedCb: IdCallback?
 private var bannerImpressionCb: IdCallback?
@@ -346,6 +349,10 @@ private final class BannerDelegateAdapter: EzoicBannerViewDelegate {
     }
 
     func bannerView(_ bannerView: EzoicBannerView, didFailToLoadWithError error: EzoicError) {
+        // A second loadAd() while one is in flight gets .loadInProgress (3007, native
+        // 1.28.0+); the running load still reports its own result, so it is not a failure
+        // of the banner. Compared by code so the bridge also builds against older SDKs.
+        if error.code == ezoicLoadInProgressCode { return }
         fire(bannerLoadFailedCb, id, error.localizedDescription)
     }
 
