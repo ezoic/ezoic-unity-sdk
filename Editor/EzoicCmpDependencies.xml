@@ -13,14 +13,14 @@
 -->
 <dependencies>
   <androidPackages>
-    <androidPackage spec="com.ezoic.sdk:ezoic-cmp-sdk:1.28.1">
+    <androidPackage spec="com.ezoic.sdk:ezoic-cmp-sdk:1.29.0">
       <repositories>
         <repository>https://repo1.maven.org/maven2</repository>
       </repositories>
     </androidPackage>
   </androidPackages>
   <!-- Exact version, like the Android pin and com.ezoic.ads' manifest (EDM merges the two). -->
-  <remoteSwiftPackage url="https://github.com/ezoic/ezoic-swift-sdk-dist.git" version="1.28.1">
+  <remoteSwiftPackage url="https://github.com/ezoic/ezoic-swift-sdk-dist.git" version="1.29.0">
     <swiftPackage name="EzoicCmpSDK" />
   </remoteSwiftPackage>
 </dependencies>
