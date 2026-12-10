@@ -25,8 +25,9 @@ guards in your game code.
 
 | | Android | iOS |
 | --- | --- | --- |
-| Native Ezoic SDK | `com.ezoic.sdk:ezoic-ads-sdk:1.28.1` (brings `com.ezoic.sdk:ezoic-consent-core:1.28.1` and `com.ezoic.sdk:ezoic-cmp-sdk:1.28.1`) | `EzoicAdsSDK` product of the `ezoic-swift-sdk-dist` Swift package, exactly 1.28.1 |
+| Native Ezoic SDK | `com.ezoic.sdk:ezoic-ads-sdk:1.29.0` (brings `com.ezoic.sdk:ezoic-consent-core:1.29.0` and `com.ezoic.sdk:ezoic-cmp-sdk:1.29.0`) | `EzoicAdsSDK` product of the `ezoic-swift-sdk-dist` Swift package, exactly 1.29.0 |
 | Google Mobile Ads (pulled in transitively) | 25.x (`play-services-ads:25.5.0`) | 13.x |
+| Meta Audience Network (pulled in transitively, [can be left out](#meta-audience-network-gam-sdk-bidding)) | Google's adapter `com.google.ads.mediation:facebook:6.21.0.3` (Meta Audience Network SDK 6.21.0) | Google's adapter 6.21.1.0 (`FBAudienceNetwork` 6.21.1) |
 | Toolchain | Target API Level 34+ (the SDK depends on `androidx.browser:browser:1.8.0`, which needs compileSdk 34+) | Xcode 26.2+ (required by Google Mobile Ads 13.x) |
 | Minimum OS | Android 7.0 (API 24) | iOS 15.0 |
 
@@ -39,7 +40,7 @@ installs as a Swift package while another plugin installs the `Google-Mobile-Ads
 CocoaPod, the app links two copies of Google Mobile Ads.
 
 The Android and iOS native SDKs can have their own version numbers (1.27.0 used Android 1.26.0
-with iOS 1.27.0). This release uses 1.28.1 on both. Both pins are exact: the iOS Swift package is
+with iOS 1.27.0). This release uses 1.29.0 on both. Both pins are exact: the iOS Swift package is
 no longer "up to next major", so an iOS build gets the same native release this package was
 tested with, as Android always has.
 
@@ -50,7 +51,7 @@ tested with, as Android always has.
 In Unity, open **Window → Package Manager → + → Add package from git URL…** and enter:
 
 ```
-https://github.com/ezoic/ezoic-unity-sdk.git#v1.28.1
+https://github.com/ezoic/ezoic-unity-sdk.git#v1.29.0
 ```
 
 Or add it to your project's `Packages/manifest.json` dependencies:
@@ -58,18 +59,18 @@ Or add it to your project's `Packages/manifest.json` dependencies:
 ```json
 {
   "dependencies": {
-    "com.ezoic.ads": "https://github.com/ezoic/ezoic-unity-sdk.git#v1.28.1"
+    "com.ezoic.ads": "https://github.com/ezoic/ezoic-unity-sdk.git#v1.29.0"
   }
 }
 ```
 
-The `#v1.28.1` suffix pins a released version; omit it to track the default branch.
+The `#v1.29.0` suffix pins a released version; omit it to track the default branch.
 
 ### 2. Provide the native Android library
 
-The Android ads run on the native `com.ezoic.sdk:ezoic-ads-sdk:1.28.1` library, which is
+The Android ads run on the native `com.ezoic.sdk:ezoic-ads-sdk:1.29.0` library, which is
 published on Maven Central together with the libraries it depends on,
-`com.ezoic.sdk:ezoic-consent-core:1.28.1` and the Ezoic CMP `com.ezoic.sdk:ezoic-cmp-sdk:1.28.1`
+`com.ezoic.sdk:ezoic-consent-core:1.29.0` and the Ezoic CMP `com.ezoic.sdk:ezoic-cmp-sdk:1.29.0`
 (Gradle and EDM4U add them for you). You need to make that dependency available to your Android build
 in **one** of two ways.
 
@@ -85,12 +86,14 @@ Maven Central repository to the generated `Assets/Plugins/Android/mainTemplate.g
 
 ```gradle
 dependencies {
-    implementation 'com.ezoic.sdk:ezoic-ads-sdk:1.28.1'
+    implementation 'com.ezoic.sdk:ezoic-ads-sdk:1.29.0'
 }
 ```
 
 Make sure `mavenCentral()` is listed in your project's repositories (in
 `settingsTemplate.gradle` or the app `build.gradle`, depending on your Gradle setup).
+The **Include Ezoic CMP** and **Include Meta Audience Network** settings apply to a hand-written
+dependency too.
 
 Set **Minimum API Level** to 24 or higher and **Target API Level** to 34 or higher under
 **Project Settings → Player → Android → Other Settings**.
@@ -132,9 +135,12 @@ Make sure **Swift Package Manager Integration** is on in the iOS Resolver settin
 (**Edit → Project Settings → External Dependency Manager → iOS Resolver** for Unity's EDM,
 **Assets → External Dependency Manager → iOS Resolver → Settings** for EDM4U, where it is on by
 default). This package's `Editor/EzoicDependencies.xml` then makes the iOS Resolver add the
-`https://github.com/ezoic/ezoic-swift-sdk-dist.git` package (exactly version 1.28.1) to the
+`https://github.com/ezoic/ezoic-swift-sdk-dist.git` package (exactly version 1.29.0) to the
 generated Xcode project and link its `EzoicAdsSDK` product (the ads SDK with the
-Ezoic CMP) to `UnityFramework`.
+Ezoic CMP and Meta Audience Network) to `UnityFramework`. With **Include Ezoic CMP** or
+**Include Meta Audience Network** off, this package then switches that product to the one
+without them (see [Using your own CMP](#using-your-own-cmp) and
+[Meta Audience Network](#meta-audience-network-gam-sdk-bidding)).
 Xcode resolves the package, and Google Mobile Ads, Prebid Mobile and Amazon APS with it, when
 you open or build the project. No further action needed.
 
@@ -142,10 +148,18 @@ you open or build the project. No further action needed.
 If you do not use EDM, build the Xcode project from Unity, open `Unity-iPhone.xcodeproj`, and
 choose **File → Add Package Dependencies…**. Enter
 `https://github.com/ezoic/ezoic-swift-sdk-dist.git`, set **Dependency Rule** to
-**Exact Version** `1.28.1`, click **Add Package**, and add the `EzoicAdsSDK`
-product to the `UnityFramework` target (or `EzoicAdsSDKWithoutCMP`, see
-[Using your own CMP](#using-your-own-cmp)). A **Replace** build from Unity regenerates the Xcode
-project and drops the package, so use **Append** or add it again.
+**Exact Version** `1.29.0`, click **Add Package**, and add **one** ads product to the
+`UnityFramework` target:
+
+| Product | Ezoic CMP | Meta Audience Network |
+| --- | --- | --- |
+| `EzoicAdsSDK` | yes | yes |
+| `EzoicAdsSDKWithoutCMP` ([Using your own CMP](#using-your-own-cmp)) | no | yes |
+| `EzoicAdsSDKNoMeta` ([Meta Audience Network](#meta-audience-network-gam-sdk-bidding)) | yes | no |
+| `EzoicAdsSDKWithoutCMPNoMeta` | no | no |
+
+A **Replace** build from Unity regenerates the Xcode project and drops the package, so use
+**Append** or add it again.
 
 **CocoaPods is not supported from 1.22.0.** CocoaPods trunk stopped receiving Ezoic releases
 at 1.19.1 and becomes read-only on December 2, 2026, and this package's bridge needs the 1.22.0
@@ -164,9 +178,73 @@ ID, `NSUserTrackingUsageDescription` and the SKAdNetwork IDs; see
 `SKAdNetworkItems` needs every ID in Ezoic's combined list,
 [docs.ezoic.com/skadnetworkids.xml](https://docs.ezoic.com/skadnetworkids.xml), not just
 Google's: Apple reads these only from the app's `Info.plist`, and buyers whose ID is missing
-(Amazon, InMobi, Magnite, PubMatic and other non-Google buyers) can't use SKAdNetwork
-attribution. Unity writes a new `Info.plist` when it replaces the Xcode project, so re-apply
-these after each such build (for example from a `[PostProcessBuild]` editor script).
+(Amazon, InMobi, Meta, Magnite, PubMatic and other non-Google buyers) can't use SKAdNetwork
+attribution. From 1.29.0 that includes Meta's `v9wttpbfk9.skadnetwork` and
+`n38lu8286q.skadnetwork` (unless you leave Meta out). Unity writes a new `Info.plist` when it
+replaces the Xcode project, so re-apply these after each such build (for example from a `[PostProcessBuild]` editor script).
+
+## Meta Audience Network (GAM SDK Bidding)
+
+From 1.29.0 the native SDKs include Google's Meta Audience Network mediation adapter, so Meta
+bids for your banner, interstitial and rewarded inventory in Ezoic's Google Ad Manager auctions
+(GAM SDK Bidding). Its wins report as Google Ad Manager impressions. There is nothing to
+configure or initialize in your game, and no Meta account or placement IDs: Ezoic maps Meta's
+placements in Google Ad Manager. Until those mappings exist Meta is in the app but never bids.
+
+It is **on by default**. To leave it out, open **Edit → Project Settings → Ezoic** and turn off
+**Include Meta Audience Network**. The setting is saved in `ProjectSettings/EzoicAdsSettings.json`
+next to **Include Ezoic CMP**; build scripts can set
+`Ezoic.Ads.Editor.EzoicAdsSettings.IncludeMetaAudienceNetwork = false` before building. With it
+off:
+
+- **Android:** after Unity generates the Gradle project, the package adds this block to
+  `unityLibrary/build.gradle` and `launcher/build.gradle`, so neither Google's Meta adapter nor
+  the Meta Audience Network SDK is in the app, and the native SDK stops reporting Meta as
+  available:
+
+  ```gradle
+  configurations.all {
+      exclude group: 'com.google.ads.mediation', module: 'facebook'
+      exclude group: 'com.facebook.android', module: 'audience-network-sdk'
+  }
+  ```
+
+  If you would rather keep it in your own Gradle template (for example to see it in version
+  control), paste the same block at the end of `Assets/Plugins/Android/mainTemplate.gradle`
+  (**Custom Main Gradle Template**); an exclude there also applies to the launcher. As with the
+  CMP, EDM's Android Resolver must patch `mainTemplate.gradle` rather than copy `.aar` files into
+  `Assets/Plugins/Android`: the build stops with an error if it finds a copied
+  `com.google.ads.mediation.facebook` or `audience-network-sdk` `.aar`.
+- **iOS:** after EDM's iOS Resolver has added the Swift package, the package links
+  `EzoicAdsSDKNoMeta` instead of `EzoicAdsSDK` (or `EzoicAdsSDKWithoutCMPNoMeta` with
+  **Include Ezoic CMP** off too). No Meta or Google Meta adapter code is linked. Build with
+  **Replace** after changing the setting. If you add the Swift package in Xcode yourself, add one
+  of the `…NoMeta` products (see the table in
+  [Provide the native iOS library](#4-provide-the-native-ios-library)).
+
+What to know:
+
+- **Apps for children under 13 must turn it off.** Meta does not allow its SDK in apps whose
+  primary audience is children under 13
+  ([Meta's COPPA guidance](https://developers.facebook.com/docs/audience-network/optimization/best-practices/coppa)).
+  For other apps, `EzoicAds.SetSubjectToCOPPA(true)` also sets Meta's mixed-audience flag, and
+  Meta then serves no ads to users in the United States.
+- **SKAdNetwork (iOS):** add Meta's `v9wttpbfk9.skadnetwork` and `n38lu8286q.skadnetwork` to
+  `SKAdNetworkItems` in `Info.plist`. Both are in
+  [docs.ezoic.com/skadnetworkids.xml](https://docs.ezoic.com/skadnetworkids.xml); see
+  [Provide the native iOS library](#4-provide-the-native-ios-library).
+- **App size:** about **2.4 MB** more in a minified Android release APK (most of it a dex file in
+  the Meta SDK's assets, which R8 can't shrink). On iOS the Meta SDK and adapter are static
+  libraries linked into `UnityFramework`; nothing extra is embedded.
+- **Android manifest:** the merged manifest gains Meta's `com.facebook.ads.AudienceNetworkActivity`,
+  the `com.facebook.ads.AudienceNetworkContentProvider` provider and a `<queries>` entry for
+  `com.facebook.katana`. Gradle merges them; nothing to add by hand.
+- **GDPR:** Meta is not on the IAB Global Vendor List. Google's Additional Consent provider 89
+  covers it, read from `IABTCF_AddtlConsent`, which the Ezoic CMP writes for the providers
+  configured for your domain. With your own CMP, make sure it writes that key and lists
+  provider 89.
+- **US state privacy:** after a US opt-out the native SDK turns on Meta's Limited Data Use
+  before each Google Ad Manager request, and turns it off when the opt-out is gone.
 
 ## Quick start
 
@@ -279,7 +357,8 @@ If your app already runs another CMP (Google UMP, OneTrust, Didomi, …):
      `unityLibrary/build.gradle` and `launcher/build.gradle` (`ezoic-ads-sdk` and
      `ezoic-consent-core` stay).
    - **iOS:** after EDM's iOS Resolver has added the Swift package, the package switches the
-     product linked to `UnityFramework` from `EzoicAdsSDK` to `EzoicAdsSDKWithoutCMP` in the
+     product linked to `UnityFramework` from `EzoicAdsSDK` to `EzoicAdsSDKWithoutCMP`
+     (`EzoicAdsSDKWithoutCMPNoMeta` with **Include Meta Audience Network** off too) in the
      generated Xcode project. Your code and `import EzoicAdsSDK` don't change.
 
    Step 1 is still needed: an app without the CMP behaves exactly like `CmpEnabled = false`,
@@ -295,7 +374,8 @@ If your app already runs another CMP (Google UMP, OneTrust, Didomi, …):
      exclude can't remove the copied `ezoic-cmp-sdk` file, so the build stops with an error that
      says so. With a hand-written Gradle dependency (no EDM), the exclude applies as well.
    - iOS: build with **Replace** after changing the setting. If you add the Swift package in
-     Xcode yourself, add `EzoicAdsSDKWithoutCMP` instead of `EzoicAdsSDK`.
+     Xcode yourself, add `EzoicAdsSDKWithoutCMP` (or `EzoicAdsSDKWithoutCMPNoMeta`) instead of
+     `EzoicAdsSDK`.
 
 **Manual consent.** You can also pass consent signals yourself. `SetGDPRConsent` writes your
 values to `IABTCF_gdprApplies` and `IABTCF_TCString` (since native 1.19.0) and makes the
@@ -525,7 +605,7 @@ Each `vX.Y.Z` release also publishes it on its own as the tag `cmp-sdk/vX.Y.Z` (
 `upm/cmp-sdk`), whose root is the package:
 
 ```
-https://github.com/ezoic/ezoic-unity-sdk.git#cmp-sdk/v1.28.1
+https://github.com/ezoic/ezoic-unity-sdk.git#cmp-sdk/v1.29.0
 ```
 
 `EzoicCmp` has the same consent members as `EzoicAds` (`Initialize(domain)`,

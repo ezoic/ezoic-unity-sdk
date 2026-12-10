@@ -10,17 +10,22 @@ using UnityEngine;
 namespace Ezoic.Ads.Editor
 {
     /// <summary>
-    /// Applies <see cref="EzoicAdsSettings.IncludeCmp"/> to Android and iOS builds.
+    /// Applies <see cref="EzoicAdsSettings.IncludeCmp"/> and
+    /// <see cref="EzoicAdsSettings.IncludeMetaAudienceNetwork"/> to Android and iOS builds.
     /// <list type="bullet">
     /// <item>Android: after Unity generates the Gradle project, adds (setting off) or removes
     /// (setting on) <c>configurations.all { exclude group: 'com.ezoic.sdk', module: 'ezoic-cmp-sdk' }</c>
-    /// in <c>unityLibrary/build.gradle</c> and <c>launcher/build.gradle</c>.</item>
+    /// for the CMP, and <c>configurations.all { exclude group: 'com.google.ads.mediation', module: 'facebook';
+    /// exclude group: 'com.facebook.android', module: 'audience-network-sdk' }</c> for Meta, in
+    /// <c>unityLibrary/build.gradle</c> and <c>launcher/build.gradle</c>.</item>
     /// <item>iOS: after the External Dependency Manager's iOS Resolver has added the
     /// <c>ezoic-swift-sdk-dist</c> Swift package (its post-process step runs at order 35), links
-    /// the <c>EzoicAdsSDKWithoutCMP</c> product instead of <c>EzoicAdsSDK</c> (setting off), or
-    /// switches a previous build's <c>EzoicAdsSDKWithoutCMP</c> back (setting on).</item>
+    /// the ads product for the two settings instead of <c>EzoicAdsSDK</c>:
+    /// <c>EzoicAdsSDKWithoutCMP</c> (CMP off), <c>EzoicAdsSDKNoMeta</c> (Meta off) or
+    /// <c>EzoicAdsSDKWithoutCMPNoMeta</c> (both off). With both on it switches a previous build's
+    /// product back to <c>EzoicAdsSDK</c>.</item>
     /// </list>
-    /// With the setting on (the default) a fresh build is left exactly as Unity and EDM wrote it.
+    /// With both settings on (the default) a fresh build is left exactly as Unity and EDM wrote it.
     /// </summary>
     public sealed class EzoicCmpBuildProcessor : IPreprocessBuildWithReport, IPostGenerateGradleAndroidProject
     {
@@ -39,7 +44,18 @@ namespace Ezoic.Ads.Editor
         public void OnPreprocessBuild(BuildReport report)
         {
             BuildTarget target = report.summary.platform;
-            if ((target != BuildTarget.Android && target != BuildTarget.iOS) || EzoicAdsSettings.IncludeCmp)
+            if (target != BuildTarget.Android && target != BuildTarget.iOS)
+            {
+                return;
+            }
+
+            if (!EzoicAdsSettings.IncludeMetaAudienceNetwork)
+            {
+                Debug.Log(LogPrefix + "\"Include Meta Audience Network\" is off: this " + target +
+                          " build leaves Meta Audience Network out.");
+            }
+
+            if (EzoicAdsSettings.IncludeCmp)
             {
                 return;
             }
@@ -59,41 +75,61 @@ namespace Ezoic.Ads.Editor
         public void OnPostGenerateGradleAndroidProject(string unityLibraryPath)
         {
             bool includeCmp = EzoicAdsSettings.IncludeCmp;
+            bool includeMeta = EzoicAdsSettings.IncludeMetaAudienceNetwork;
             string root = Path.GetFullPath(Path.Combine(unityLibraryPath, ".."));
+
+            // EDM's Android Resolver can copy the libraries into the project as .aar files
+            // instead of patching Gradle; a Gradle exclude can't remove a copied file.
             if (!includeCmp)
             {
-                // EDM's Android Resolver can copy the libraries into the project as .aar files
-                // instead of patching Gradle; a Gradle exclude can't remove a copied file.
-                string copied = FindCopiedCmpLibrary(root);
-                if (copied != null)
-                {
-                    throw new BuildFailedException(LogPrefix +
-                        "\"Include Ezoic CMP\" is off, but the Android project has the CMP library as a file (" +
-                        copied + "). Let the External Dependency Manager's Android Resolver patch " +
-                        "mainTemplate.gradle (Custom Main Gradle Template on) instead of copying libraries " +
-                        "into Assets/Plugins/Android, delete the copied com.ezoic.sdk.ezoic-cmp-sdk .aar, " +
-                        "and build again.");
-                }
+                ThrowIfCopied(root, "*" + GradleCmpExclusion.Module + "*.aar", "Include Ezoic CMP", "the CMP library",
+                    "the copied com.ezoic.sdk.ezoic-cmp-sdk .aar");
+            }
+
+            if (!includeMeta)
+            {
+                ThrowIfCopied(root, "*" + GradleMetaExclusion.AdapterGroup + "." + GradleMetaExclusion.AdapterModule + "*.aar",
+                    "Include Meta Audience Network", "Google's Meta adapter",
+                    "the copied com.google.ads.mediation.facebook and com.facebook.android.audience-network-sdk .aar files");
+                ThrowIfCopied(root, "*" + GradleMetaExclusion.SdkModule + "*.aar",
+                    "Include Meta Audience Network", "the Meta Audience Network SDK",
+                    "the copied com.google.ads.mediation.facebook and com.facebook.android.audience-network-sdk .aar files");
             }
 
             int changed = 0;
             foreach (string module in new[] { unityLibraryPath, Path.Combine(root, "launcher") })
             {
-                changed += ApplyToGradleModule(module, includeCmp) ? 1 : 0;
+                changed += ApplyToGradleModule(module, includeCmp, includeMeta) ? 1 : 0;
             }
 
-            if (!includeCmp)
+            if (!includeCmp || !includeMeta)
             {
-                Debug.Log(LogPrefix + "excluded com.ezoic.sdk:ezoic-cmp-sdk from the Gradle project (" +
+                string what = !includeCmp && !includeMeta ? "the Ezoic CMP and Meta Audience Network"
+                    : !includeCmp ? "com.ezoic.sdk:ezoic-cmp-sdk"
+                    : "Meta Audience Network (com.google.ads.mediation:facebook, com.facebook.android:audience-network-sdk)";
+                Debug.Log(LogPrefix + "excluded " + what + " from the Gradle project (" +
                           (changed > 0 ? "updated " + changed + " build file(s)" : "already excluded") + ").");
             }
         }
 
-        /// <summary>An ezoic-cmp-sdk .aar in the generated project, outside Gradle build output.</summary>
-        private static string FindCopiedCmpLibrary(string gradleRoot)
+        private static void ThrowIfCopied(string gradleRoot, string pattern, string setting, string library, string toDelete)
+        {
+            string copied = FindCopiedLibrary(gradleRoot, pattern);
+            if (copied != null)
+            {
+                throw new BuildFailedException(LogPrefix +
+                    "\"" + setting + "\" is off, but the Android project has " + library + " as a file (" +
+                    copied + "). Let the External Dependency Manager's Android Resolver patch " +
+                    "mainTemplate.gradle (Custom Main Gradle Template on) instead of copying libraries " +
+                    "into Assets/Plugins/Android, delete " + toDelete + ", and build again.");
+            }
+        }
+
+        /// <summary>An .aar matching <paramref name="pattern"/> in the generated project, outside Gradle build output.</summary>
+        private static string FindCopiedLibrary(string gradleRoot, string pattern)
         {
             string separator = Path.DirectorySeparatorChar.ToString();
-            foreach (string file in Directory.GetFiles(gradleRoot, "*" + GradleCmpExclusion.Module + "*.aar", SearchOption.AllDirectories))
+            foreach (string file in Directory.GetFiles(gradleRoot, pattern, SearchOption.AllDirectories))
             {
                 string relative = file.Substring(gradleRoot.Length);
                 if (relative.IndexOf(separator + "build" + separator, StringComparison.Ordinal) < 0)
@@ -105,7 +141,7 @@ namespace Ezoic.Ads.Editor
             return null;
         }
 
-        private static bool ApplyToGradleModule(string modulePath, bool includeCmp)
+        private static bool ApplyToGradleModule(string modulePath, bool includeCmp, bool includeMeta)
         {
             string groovy = Path.Combine(modulePath, "build.gradle");
             string kotlin = Path.Combine(modulePath, "build.gradle.kts");
@@ -113,16 +149,16 @@ namespace Ezoic.Ads.Editor
             string path = kotlinDsl ? kotlin : groovy;
             if (!File.Exists(path))
             {
-                if (!includeCmp)
+                if (!includeCmp || !includeMeta)
                 {
-                    Debug.LogWarning(LogPrefix + "no " + groovy + " to exclude the Ezoic CMP from.");
+                    Debug.LogWarning(LogPrefix + "no " + groovy + " to apply the Ezoic exclusions to.");
                 }
 
                 return false;
             }
 
             string before = File.ReadAllText(path);
-            string after = GradleCmpExclusion.Apply(before, includeCmp, kotlinDsl);
+            string after = GradleEzoicExclusions.Apply(before, includeCmp, includeMeta, kotlinDsl);
             if (after == before)
             {
                 return false;
@@ -141,52 +177,54 @@ namespace Ezoic.Ads.Editor
             }
 
             bool includeCmp = EzoicAdsSettings.IncludeCmp;
+            bool includeMeta = EzoicAdsSettings.IncludeMetaAudienceNetwork;
+            bool defaults = includeCmp && includeMeta;
+            string wanted = XcodeCmpProduct.ProductFor(includeCmp, includeMeta);
+            string settings = "\"Include Ezoic CMP\" is " + (includeCmp ? "on" : "off") +
+                              ", \"Include Meta Audience Network\" is " + (includeMeta ? "on" : "off");
             string pbxproj = Path.Combine(pathToBuiltProject, "Unity-iPhone.xcodeproj", "project.pbxproj");
             if (!File.Exists(pbxproj))
             {
-                if (!includeCmp)
+                if (!defaults)
                 {
-                    Debug.LogWarning(LogPrefix + "no " + pbxproj + "; link the EzoicAdsSDKWithoutCMP Swift package product yourself.");
+                    Debug.LogWarning(LogPrefix + "no " + pbxproj + "; link the " + wanted + " Swift package product yourself.");
                 }
 
                 return;
             }
 
-            XcodeCmpProduct.Result result = XcodeCmpProduct.Apply(File.ReadAllText(pbxproj), includeCmp);
+            XcodeCmpProduct.Result result = XcodeCmpProduct.Apply(File.ReadAllText(pbxproj), includeCmp, includeMeta);
             if (result.Error != null)
             {
-                if (includeCmp)
+                if (defaults)
                 {
                     Debug.LogWarning(LogPrefix + "could not read the Xcode project to check the linked Ezoic product: " + result.Error);
                     return;
                 }
 
-                throw new BuildFailedException(LogPrefix + "\"Include Ezoic CMP\" is off, but the Xcode project could not be read (" +
-                                               result.Error + "). In Xcode, link the " + XcodeCmpProduct.WithoutCmp +
+                throw new BuildFailedException(LogPrefix + settings + ", but the Xcode project could not be read (" +
+                                               result.Error + "). In Xcode, link the " + wanted +
                                                " product of ezoic-swift-sdk-dist instead of " + XcodeCmpProduct.WithCmp + ".");
             }
 
             if (result.Switched > 0)
             {
                 File.WriteAllText(pbxproj, result.Text);
-                Debug.Log(LogPrefix + "the Xcode project now links " +
-                          (includeCmp ? XcodeCmpProduct.WithCmp : XcodeCmpProduct.WithoutCmp) +
-                          " (\"Include Ezoic CMP\" is " + (includeCmp ? "on" : "off") + ").");
+                Debug.Log(LogPrefix + "the Xcode project now links " + wanted + " (" + settings + ").");
             }
 
             if (result.Switched > 0 && result.AlreadyWanted > 0)
             {
-                Debug.LogWarning(LogPrefix + "the Xcode project lists the " +
-                                 (includeCmp ? XcodeCmpProduct.WithCmp : XcodeCmpProduct.WithoutCmp) +
-                                 " product more than once. Build with Replace (not Append) after changing \"Include Ezoic CMP\".");
+                Debug.LogWarning(LogPrefix + "the Xcode project lists the " + wanted +
+                                 " product more than once. Build with Replace (not Append) after changing \"Include Ezoic CMP\" " +
+                                 "or \"Include Meta Audience Network\".");
             }
 
-            if (!includeCmp && result.Switched == 0 && result.AlreadyWanted == 0)
+            if (!defaults && result.Switched == 0 && result.AlreadyWanted == 0)
             {
-                Debug.LogWarning(LogPrefix + "\"Include Ezoic CMP\" is off, but the Xcode project doesn't link the " +
-                                 XcodeCmpProduct.WithCmp + " product of ezoic-swift-sdk-dist" +
+                Debug.LogWarning(LogPrefix + settings + ", but the Xcode project doesn't link an Ezoic ads product of ezoic-swift-sdk-dist" +
                                  (result.DistPackageFound ? "" : " (the package isn't in the project: is Swift Package Manager Integration on in EDM's iOS Resolver?)") +
-                                 ". If you add the package yourself, add the " + XcodeCmpProduct.WithoutCmp + " product.");
+                                 ". If you add the package yourself, add the " + wanted + " product.");
             }
         }
 
