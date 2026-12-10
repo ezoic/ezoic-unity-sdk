@@ -17,6 +17,7 @@ namespace Ezoic.Cmp.Android
         /// <summary>
         /// The current Unity player Activity (also the Android <c>Context</c>), fetched fresh on
         /// every access: <c>UnityPlayer.currentActivity</c> changes if the Activity is recreated.
+        /// A NEW JNI reference: the caller owns it and must dispose it (<c>using</c>).
         /// </summary>
         internal static AndroidJavaObject Activity
         {
@@ -40,7 +41,10 @@ namespace Ezoic.Cmp.Android
                 return;
             }
 
-            Activity.Call(CmpJniNames.Framework.runOnUiThread, new AndroidJavaRunnable(action));
+            using (var activity = Activity)
+            {
+                activity.Call(CmpJniNames.Framework.runOnUiThread, new AndroidJavaRunnable(action));
+            }
         }
 
         /// <summary>

@@ -121,7 +121,8 @@ namespace Ezoic.Cmp
             {
                 try
                 {
-                    using (var application = CmpAndroidBridge.Activity.Call<AndroidJavaObject>(CmpJniNames.Framework.getApplication))
+                    using (var activity = CmpAndroidBridge.Activity)
+                    using (var application = activity.Call<AndroidJavaObject>(CmpJniNames.Framework.getApplication))
                     using (var cmpClass = new AndroidJavaClass(CmpJniNames.EzoicCmp.Class))
                     using (var nativeConfiguration = BuildConfiguration(cmpEnabled, autoReadConsent, debugEnabled))
                     {
