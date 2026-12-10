@@ -21,13 +21,13 @@ namespace Ezoic.Ads.Android
 
         public void onRewardedAdShown(AndroidJavaObject rewardedAd)
         {
-            EzoicMainThreadDispatcher.Enqueue(_owner.RaiseShown);
+            EzoicMainThreadDispatcher.Enqueue(_owner.HandleShown);
         }
 
         public void onRewardedAdFailedToShow(AndroidJavaObject rewardedAd, AndroidJavaObject error)
         {
             var message = AndroidBridge.ErrorMessage(error);
-            EzoicMainThreadDispatcher.Enqueue(() => _owner.RaiseFailedToShow(message));
+            EzoicMainThreadDispatcher.Enqueue(() => _owner.HandleFailedToShow(message));
         }
 
         public void onRewardedAdImpression(AndroidJavaObject rewardedAd)
@@ -61,7 +61,7 @@ namespace Ezoic.Ads.Android
 
         public void onRewardedAdDismissed(AndroidJavaObject rewardedAd)
         {
-            EzoicMainThreadDispatcher.Enqueue(_owner.RaiseDismissed);
+            EzoicMainThreadDispatcher.Enqueue(_owner.HandleDismissed);
         }
     }
 }

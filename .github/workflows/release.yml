@@ -28,7 +28,7 @@ jobs:
           fetch-depth: 0
 
       - name: Check the tag matches both packages
-        run: python3 tools/validate-packages.py --expect-version "${GITHUB_REF_NAME#v}"
+        run: python3 tools~/validate-packages.py --expect-version "${GITHUB_REF_NAME#v}"
 
       - name: Split com.ezoic.cmp-sdk~ into its own tree
         id: split
@@ -44,7 +44,7 @@ jobs:
 
       - name: Validate the split tree as a standalone package
         run: >-
-          python3 tools/validate-packages.py
+          python3 tools~/validate-packages.py
           --standalone-cmp "$RUNNER_TEMP/cmp-sdk"
           --expect-version "${GITHUB_REF_NAME#v}"
 

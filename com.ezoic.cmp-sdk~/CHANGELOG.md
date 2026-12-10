@@ -8,6 +8,14 @@ this package.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.28.0] - 2026-12-09
+
+### Changed
+- Native pins: `com.ezoic.sdk:ezoic-cmp-sdk:1.28.0` and the `ezoic-swift-sdk-dist` Swift package **exactly** 1.28.0, instead of up to next major, so iOS builds use the native release this package was tested with, as Android does. If you add the Swift package in Xcode yourself, choose **Exact Version** 1.28.0. No API change.
+
+### Fixed
+- Android: the current Activity reference taken for each call is now released.
+
 ## [1.27.0] - 2026-12-01
 
 ### Changed

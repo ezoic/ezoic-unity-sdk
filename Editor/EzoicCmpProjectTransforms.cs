@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 
 // The build-time edits behind the "Include Ezoic CMP" setting, as plain text transforms on the
 // generated Gradle and Xcode project files. Nothing here references UnityEngine or UnityEditor,
-// so the unit tests (tools/tests~) and the CI project checks (tools/cmp-transform~) run this file
+// so the unit tests (tools~/tests~) and the CI project checks (tools~/cmp-transform~) run this file
 // under plain .NET. EzoicCmpBuildProcessor.cs calls it from the Unity build callbacks.
 namespace Ezoic.Ads.Editor
 {

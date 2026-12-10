@@ -25,6 +25,13 @@ namespace Ezoic.Ads.Android
 
         public void onBannerLoadFailed(AndroidJavaObject bannerView, AndroidJavaObject error)
         {
+            // A second LoadAd() while one is in flight gets LoadInProgress (3007); the running
+            // load still reports its own result, so this is not a failure of the banner.
+            if (!EzoicErrorCodes.IsReportedLoadFailure(AndroidBridge.ErrorCode(error)))
+            {
+                return;
+            }
+
             var message = AndroidBridge.ErrorMessage(error);
             EzoicMainThreadDispatcher.Enqueue(() => _owner.RaiseLoadFailed(message));
         }

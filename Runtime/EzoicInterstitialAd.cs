@@ -11,7 +11,8 @@ namespace Ezoic.Ads
     /// <summary>
     /// A full-screen interstitial ad. Call the static <see cref="Load"/> to fetch one; the
     /// <c>onLoaded</c> callback delivers a ready instance you can <see cref="Show"/>. Subscribe to
-    /// the presentation events before showing. All methods are no-ops after <see cref="Destroy"/>.
+    /// the presentation events before showing. All methods are no-ops after <see cref="Destroy"/>,
+    /// which runs by itself once the ad is dismissed (or fails to show before it was shown).
     /// </summary>
     public sealed class EzoicInterstitialAd
     {
@@ -44,6 +45,44 @@ namespace Ezoic.Ads
         private AndroidJavaObject _ad;
         private InterstitialAdListenerProxy _proxy;
         private volatile bool _destroyed;
+        private volatile bool _shown;
+
+        // Presentation events from the listener proxy, on the Unity main thread. The ad is
+        // single-use: after OnDismissed, or OnFailedToShow before it was ever shown, it is
+        // destroyed here (after the event), as the other Ezoic wrappers do. A failure after it
+        // was shown is a repeat Show(); its dismissal releases it.
+        internal void HandleShown()
+        {
+            _shown = true;
+            RaiseShown();
+        }
+
+        internal void HandleFailedToShow(string error)
+        {
+            try
+            {
+                RaiseFailedToShow(error);
+            }
+            finally
+            {
+                if (!_shown)
+                {
+                    Destroy();
+                }
+            }
+        }
+
+        internal void HandleDismissed()
+        {
+            try
+            {
+                RaiseDismissed();
+            }
+            finally
+            {
+                Destroy();
+            }
+        }
 
         internal EzoicInterstitialAd(AndroidJavaObject ad)
         {
@@ -80,8 +119,9 @@ namespace Ezoic.Ads
                 try
                 {
                     using (var adClass = new AndroidJavaClass(JniNames.EzoicInterstitialAd.Class))
+                    using (var activity = AndroidBridge.Activity)
                     {
-                        adClass.CallStatic(JniNames.EzoicInterstitialAd.load, AndroidBridge.Activity, adUnitId, listener);
+                        adClass.CallStatic(JniNames.EzoicInterstitialAd.load, activity, adUnitId, listener);
                     }
                 }
                 catch (Exception e)
@@ -133,17 +173,24 @@ namespace Ezoic.Ads
 
                 try
                 {
-                    _ad.Call(JniNames.EzoicInterstitialAd.show, AndroidBridge.Activity);
+                    using (var activity = AndroidBridge.Activity)
+                    {
+                        _ad.Call(JniNames.EzoicInterstitialAd.show, activity);
+                    }
                 }
                 catch (Exception e)
                 {
                     Debug.LogException(e);
-                    EzoicMainThreadDispatcher.Enqueue(() => RaiseFailedToShow(e.Message));
+                    EzoicMainThreadDispatcher.Enqueue(() => HandleFailedToShow(e.Message));
                 }
             });
         }
 
-        /// <summary>Destroys the ad and releases native resources.</summary>
+        /// <summary>
+        /// Destroys the ad and releases native resources. Called for you after
+        /// <see cref="OnDismissed"/> (or <see cref="OnFailedToShow"/> before the ad was shown);
+        /// call it yourself for an ad you never show. Repeat calls do nothing.
+        /// </summary>
         public void Destroy()
         {
             if (_destroyed)
@@ -160,10 +207,23 @@ namespace Ezoic.Ads
                     return;
                 }
 
+                // Drop the listener first, so no late callback reaches this destroyed wrapper and
+                // Java releases the proxy. By descriptor: Unity cannot resolve setListener(null).
+                try
+                {
+                    AndroidBridge.CallVoid(_ad, JniNames.EzoicInterstitialAd.setListener,
+                        JniNames.EzoicInterstitialAd.setListenerSignature, null);
+                }
+                catch (Exception e)
+                {
+                    Debug.LogException(e);
+                }
+
                 try { _ad.Call(JniNames.EzoicInterstitialAd.destroy); } catch (Exception e) { Debug.LogException(e); }
 
                 _ad.Dispose();
                 _ad = null;
+                _proxy = null;
             });
         }
 #elif UNITY_IOS && !UNITY_EDITOR
@@ -172,6 +232,7 @@ namespace Ezoic.Ads
         private Action<string> _onFailed;
         private volatile bool _loaded;
         private volatile bool _destroyed;
+        private volatile bool _shown;
 
         private EzoicInterstitialAd(int id, Action<EzoicInterstitialAd> onLoaded, Action<string> onFailed)
         {
@@ -228,19 +289,41 @@ namespace Ezoic.Ads
         internal void HandleShown()
         {
             _loaded = false; // presented -> consumed
+            _shown = true;
             RaiseShown();
         }
 
+        // The ad is single-use: after OnDismissed, or OnFailedToShow before it was ever shown,
+        // it is destroyed (after the event), as the other Ezoic wrappers do; the Swift bridge
+        // releases its native ad at the same point. A failure after it was shown is a repeat
+        // Show(); its dismissal releases it.
         internal void HandleFailedToShow(string error)
         {
             _loaded = false;
-            RaiseFailedToShow(error);
+            try
+            {
+                RaiseFailedToShow(error);
+            }
+            finally
+            {
+                if (!_shown)
+                {
+                    Destroy();
+                }
+            }
         }
 
         internal void HandleDismissed()
         {
             _loaded = false;
-            RaiseDismissed();
+            try
+            {
+                RaiseDismissed();
+            }
+            finally
+            {
+                Destroy();
+            }
         }
 
         internal void HandleImpression() => RaiseImpression();
@@ -264,11 +347,15 @@ namespace Ezoic.Ads
             catch (Exception e)
             {
                 Debug.LogException(e);
-                EzoicMainThreadDispatcher.Enqueue(() => RaiseFailedToShow(e.Message));
+                EzoicMainThreadDispatcher.Enqueue(() => HandleFailedToShow(e.Message));
             }
         }
 
-        /// <summary>Destroys the ad and releases native resources.</summary>
+        /// <summary>
+        /// Destroys the ad and releases native resources. Called for you after
+        /// <see cref="OnDismissed"/> (or <see cref="OnFailedToShow"/> before the ad was shown);
+        /// call it yourself for an ad you never show. Repeat calls do nothing.
+        /// </summary>
         public void Destroy()
         {
             if (_destroyed)

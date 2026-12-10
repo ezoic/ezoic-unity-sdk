@@ -4,7 +4,7 @@ namespace Ezoic.Cmp.iOS
     /// Value encodings shared with <c>Runtime/Plugins/iOS/EzoicCmpUnityBridge.swift</c>.
     /// Platform-independent so it compiles everywhere and is unit tested.
     /// </summary>
-    // Copy of com.ezoic.ads' Ezoic.Ads.iOS.IosAbi (the packages share no assembly); tools/tests~ runs the
+    // Copy of com.ezoic.ads' Ezoic.Ads.iOS.IosAbi (the packages share no assembly); tools~/tests~ runs the
     // same cases against both.
     internal static class IosAbi
     {
