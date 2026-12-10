@@ -8,6 +8,11 @@ this package.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.29.0] - 2026-12-10
+
+### Changed
+- Uses native SDK 1.29.0 on Android and iOS. Native pins: `com.ezoic.sdk:ezoic-cmp-sdk:1.29.0` and the `ezoic-swift-sdk-dist` Swift package exactly 1.29.0. No CMP API change. Native 1.29.0 adds Meta Audience Network to the ads SDK only: this package's `ezoic-cmp-sdk` and `EzoicCmpSDK` don't include it. Install with `https://github.com/ezoic/ezoic-unity-sdk.git#cmp-sdk/v1.29.0`.
+
 ## [1.28.1] - 2026-12-10
 
 ### Changed

@@ -3,7 +3,7 @@
   <!--
     Unit tests for the platform-independent parts of both packages (consent outcome mapping,
     the iOS C-ABI value encodings, and the Gradle / Xcode project transforms behind the
-    "Include Ezoic CMP" Editor setting). They compile the pure source files directly, so no
+    "Include Ezoic CMP" and "Include Meta Audience Network" Editor settings). They compile the pure source files directly, so no
     Unity assemblies are needed. The `~` folder suffix keeps Unity from importing these
     sources into the com.ezoic.ads package.
 

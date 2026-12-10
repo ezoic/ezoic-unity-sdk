@@ -2,13 +2,14 @@
 
   <!--
     Command-line wrapper around Editor/EzoicCmpProjectTransforms.cs, the edits the
-    "Include Ezoic CMP" setting makes to Unity's generated Gradle and Xcode projects. CI runs it
-    on real projects (a Gradle build and an Xcode build that link the Ezoic libraries) to check
-    that the edited projects build and leave the CMP out, without a Unity Editor. The `~` folder
-    suffix keeps Unity from importing it.
+    "Include Ezoic CMP" and "Include Meta Audience Network" settings make to Unity's generated
+    Gradle and Xcode projects. CI runs it on real projects (a Gradle build and an Xcode build that
+    link the Ezoic libraries) to check that the edited projects build and leave the CMP and Meta
+    out, without a Unity Editor. The `~` folder suffix keeps Unity from importing it.
 
-    Arguments: gradle|pbxproj FILE include|exclude (FILE is edited in place). See the
-    cmp-removal jobs in .github/workflows/ci.yml for how CI runs it with `dotnet run`.
+    Arguments: gradle|pbxproj FILE CMP [META], CMP and META each include|exclude (META defaults
+    to include; FILE is edited in place). See the cmp-removal jobs in .github/workflows/ci.yml
+    for how CI runs it with `dotnet run`.
   -->
 
   <PropertyGroup>

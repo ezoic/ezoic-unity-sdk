@@ -61,7 +61,7 @@ jobs:
           -p:UnityManagedPath=$HOME/unity-managed
           -warnaserror
 
-      - name: Compile com.ezoic.ads' Editor assembly (Include Ezoic CMP setting, build post-processors)
+      - name: Compile com.ezoic.ads' Editor assembly (Include Ezoic CMP / Meta settings, build post-processors)
         run: >-
           dotnet build tools~/compile/Ezoic.Ads.EditorScripts.csproj
           -p:UnityManagedPath=$HOME/unity-managed
@@ -77,7 +77,8 @@ jobs:
           done
 
   # Unit tests for the platform-independent code of both packages (consent outcomes, iOS ABI
-  # value encodings, and the Gradle / Xcode project edits of the "Include Ezoic CMP" setting).
+  # value encodings, and the Gradle / Xcode project edits of the "Include Ezoic CMP" and
+  # "Include Meta Audience Network" settings).
   # Plain .NET; no Unity assemblies.
   unit-tests:
     runs-on: ubuntu-latest
@@ -151,11 +152,14 @@ jobs:
           AAR_CLASSES="$PWD/aar_classes/ezoic-cmp-sdk:$PWD/aar_classes/ezoic-consent-core"
           python3 tools~/audit-jni.py
 
-  # "Include Ezoic CMP" off, Android, end to end without a Unity Editor: resolves the runtime
-  # classpath of a stand-in for Unity's generated Gradle project (launcher -> unityLibrary ->
-  # com.ezoic.sdk:ezoic-ads-sdk) before and after the exact edit the Editor post-processor makes
-  # (tools~/cmp-transform~ runs Editor/EzoicCmpProjectTransforms.cs). ezoic-cmp-sdk must resolve
-  # by default and must not with the setting off; ezoic-ads-sdk and ezoic-consent-core always.
+  # "Include Ezoic CMP" and "Include Meta Audience Network", Android, end to end without a Unity
+  # Editor: for each of the four combinations, applies the exact edit the Editor post-processor
+  # makes (tools~/cmp-transform~ runs Editor/EzoicCmpProjectTransforms.cs) to a stand-in for
+  # Unity's generated Gradle project (launcher -> unityLibrary -> com.ezoic.sdk:ezoic-ads-sdk),
+  # resolves its runtime classpath and looks inside the downloaded libraries. ezoic-cmp-sdk must
+  # be there exactly with the CMP on; com.google.ads.mediation:facebook,
+  # com.facebook.android:audience-network-sdk and any com.facebook.ads class exactly with Meta on;
+  # ezoic-ads-sdk and ezoic-consent-core always.
   cmp-removal-android:
     runs-on: ubuntu-latest
     steps:
@@ -178,16 +182,18 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
-      - name: Check the Gradle exclude
+      - name: Check the Gradle excludes (CMP and Meta)
         run: "tools~/android-cmp-exclude~/check.sh \"$RUNNER_TEMP/android-cmp-exclude\""
 
-  # "Include Ezoic CMP" off, iOS, end to end without a Unity Editor: builds a stand-in for
-  # Unity's UnityFramework target (tools~/ios-cmp-link~/project.yml: com.ezoic.ads' Swift bridge
-  # plus the EzoicAdsSDK product of ezoic-swift-sdk-dist, as EDM adds it) for the simulator,
-  # then switches it with the exact edit the Editor post-processor makes (tools~/cmp-transform~)
-  # and builds again. The default build must link the CMP's EZBuiltInCmpProvider class (a
-  # missing link fails silently at runtime); the build without the CMP must link no CMP class
-  # and no EzoicCmpSDKBinary symbol, and still the bridge.
+  # "Include Ezoic CMP" and "Include Meta Audience Network", iOS, end to end without a Unity
+  # Editor: builds a stand-in for Unity's UnityFramework target (tools~/ios-cmp-link~/project.yml:
+  # com.ezoic.ads' Swift bridge plus the EzoicAdsSDK product of ezoic-swift-sdk-dist, as EDM adds
+  # it) for the simulator, then switches it with the exact edit the Editor post-processor makes
+  # (tools~/cmp-transform~) to EzoicAdsSDKWithoutCMP, EzoicAdsSDKNoMeta and
+  # EzoicAdsSDKWithoutCMPNoMeta, building each. The CMP's EZBuiltInCmpProvider class (a missing
+  # link fails silently at runtime) must be linked exactly with the CMP on, Google's Meta adapter
+  # (GADMediationAdapterFacebook) and Meta's FB* classes exactly with Meta on, and the bridge
+  # always.
   cmp-removal-ios:
     runs-on: macos-26
     timeout-minutes: 45
@@ -206,7 +212,7 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
-      - name: Check the Swift package product switch
+      - name: Check the Swift package product switch (all four ads products)
         run: "tools~/ios-cmp-link~/check.sh \"$RUNNER_TEMP/ios-cmp-link\""
 
   # Type-check both packages' Swift bridges against the SwiftPM distribution

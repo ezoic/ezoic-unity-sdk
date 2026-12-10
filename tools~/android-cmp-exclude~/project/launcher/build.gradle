@@ -3,3 +3,11 @@ apply plugin: 'java'
 dependencies {
     implementation project(':unityLibrary')
 }
+
+// check.sh looks inside the libraries the launcher's runtime classpath downloads. Lenient,
+// because some of the graph (Compose's Kotlin Multiplatform libraries) has no artifact a plain
+// Java module can take; the Ezoic, Google and Meta .aar files all download.
+tasks.register('copyRuntimeLibraries', Copy) {
+    from configurations.runtimeClasspath.incoming.artifactView { lenient = true }.files
+    into layout.buildDirectory.dir('runtime')
+}

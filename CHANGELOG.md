@@ -5,6 +5,19 @@ All notable changes to the Ezoic Ads Unity SDK are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.29.0] - 2026-12-10
+
+Meta Audience Network. Uses native SDK 1.29.0 on Android and iOS. No change to the runtime API.
+
+### Added
+- **Meta Audience Network bids in Ezoic's Google Ad Manager auctions** (GAM SDK Bidding) through Google's Meta mediation adapter, which native 1.29.0 includes: on Android `com.google.ads.mediation:facebook:6.21.0.3` (Meta Audience Network SDK 6.21.0), a dependency of `ezoic-ads-sdk`; on iOS adapter 6.21.1.0 with `FBAudienceNetwork` 6.21.1, linked by the `EzoicAdsSDK` product. Nothing to configure or initialize in your game; Meta stays dormant until Ezoic has mapped your ad units to Meta in Google Ad Manager. Its wins report as Google Ad Manager impressions. A minified Android release APK grows by about 2.4 MB. `SetSubjectToCOPPA(true)` also sets Meta's mixed-audience flag, and a stored US opt-out turns on Meta's Limited Data Use. See "Meta Audience Network (GAM SDK Bidding)" in the README.
+- **Include Meta Audience Network** project setting (**Edit → Project Settings → Ezoic**, default on, saved in `ProjectSettings/EzoicAdsSettings.json` next to **Include Ezoic CMP**; build scripts can set `Ezoic.Ads.Editor.EzoicAdsSettings.IncludeMetaAudienceNetwork`). Apps whose primary audience is children under 13 must turn it off (Meta's COPPA policy). With it off, Android builds add `configurations.all { exclude group: 'com.google.ads.mediation', module: 'facebook'; exclude group: 'com.facebook.android', module: 'audience-network-sdk' }` to the generated `unityLibrary/build.gradle` and `launcher/build.gradle`, and iOS builds link `EzoicAdsSDKNoMeta` (or `EzoicAdsSDKWithoutCMPNoMeta` with **Include Ezoic CMP** off too) instead of `EzoicAdsSDK`. The build stops with an error if EDM copied the Meta `.aar` files into `Assets/Plugins/Android` instead of patching `mainTemplate.gradle`.
+- iOS: add Meta's SKAdNetwork IDs `v9wttpbfk9.skadnetwork` and `n38lu8286q.skadnetwork` to `SKAdNetworkItems` (both are in [docs.ezoic.com/skadnetworkids.xml](https://docs.ezoic.com/skadnetworkids.xml)) unless you leave Meta out.
+
+### Changed
+- Native pins: `com.ezoic.sdk:ezoic-ads-sdk:1.29.0` and the `ezoic-swift-sdk-dist` Swift package exactly 1.29.0. If you add the Swift package in Xcode yourself, choose **Exact Version** 1.29.0 and one of `EzoicAdsSDK`, `EzoicAdsSDKWithoutCMP`, `EzoicAdsSDKNoMeta` or `EzoicAdsSDKWithoutCMPNoMeta`.
+- The iOS build post-processor now picks among the four ads products, matching whole product names (`EzoicAdsSDK` is a prefix of the other three), and switches a previous build's product to the one the two settings ask for.
+
 ## [1.28.1] - 2026-12-10
 
 ### Changed

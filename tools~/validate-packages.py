@@ -18,6 +18,9 @@ Checks:
     are not compared.
   * No iosPod: from 1.22.0 there is no CocoaPod to fall back to.
   * tools~/swift-typecheck/Package.swift pins the same URL and iOS native version, exactly.
+  * The Xcode edit behind the "Include Ezoic CMP" and "Include Meta Audience Network" settings
+    (Editor/EzoicCmpProjectTransforms.cs) names exactly the dist package's four ads products, and
+    the one it starts from is the one com.ezoic.ads' EDM manifest adds (EzoicAdsSDK).
   * The repository tooling stays in tools~/ (a folder Unity does not import), so none of it
     ships inside the installed package.
   * Both READMEs give the CMP install URL ...ezoic-unity-sdk.git#cmp-sdk/v<version>.
@@ -45,6 +48,16 @@ DIST_URL = "https://github.com/ezoic/ezoic-swift-sdk-dist.git"
 CMP_DIR = "com.ezoic.cmp-sdk~"
 # The release workflow splits CMP_DIR into this tag prefix (and the branch upm/cmp-sdk).
 CMP_TAG_PREFIX = "cmp-sdk/v"
+
+# The ads products of ezoic-swift-sdk-dist that the two settings choose between, by the constant
+# that names each in Editor/EzoicCmpProjectTransforms.cs (class XcodeCmpProduct).
+TRANSFORMS = "Editor/EzoicCmpProjectTransforms.cs"
+ADS_PRODUCTS = {
+    "WithCmp": "EzoicAdsSDK",                       # CMP on,  Meta on (what EDM adds)
+    "WithoutCmp": "EzoicAdsSDKWithoutCMP",          # CMP off, Meta on
+    "WithCmpNoMeta": "EzoicAdsSDKNoMeta",           # CMP on,  Meta off
+    "WithoutCmpNoMeta": "EzoicAdsSDKWithoutCMPNoMeta",  # CMP off, Meta off
+}
 
 PACKAGES = [
     # (root, package name, asmdef, EDM manifest, Maven artifact, Swift products)
@@ -223,6 +236,14 @@ def main(argv):
         problems.append("tools~/swift-typecheck/Package.swift must pin the dist package with exact:")
     elif m.groups() != (DIST_URL, ios_native):
         problems.append("tools~/swift-typecheck/Package.swift pins %r, the EDM manifests pin %r" % (m.groups(), (DIST_URL, ios_native)))
+
+    with open(TRANSFORMS, encoding="utf-8") as f:
+        transforms_text = f.read()
+    found = dict(re.findall(r'internal const string (With\w*) = "([^"]*)";', transforms_text))
+    if found != ADS_PRODUCTS:
+        problems.append("%s: the ads product constants are %r, expected %r" % (TRANSFORMS, found, ADS_PRODUCTS))
+    if PACKAGES[0][5][0][0] != ADS_PRODUCTS["WithCmp"]:
+        problems.append("Editor/EzoicDependencies.xml adds %r, but the settings switch from %r" % (PACKAGES[0][5][0][0], ADS_PRODUCTS["WithCmp"]))
 
     # Unity imports every folder of the package not ending in "~": tooling under tools/ would
     # ship to every app that installs com.ezoic.ads.
