@@ -5,6 +5,11 @@ All notable changes to the Ezoic Ads Unity SDK are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.28.1] - 2026-12-10
+
+### Changed
+- Uses native SDK 1.28.1 on Android and iOS: the native SDK identifies itself with its own User-Agent, `EzoicAppSDK/<version> (Android|iOS <os>)`, on the requests it sends to Ezoic (before: `okhttp/4.12.0` on Android, the CFNetwork default on iOS). Native pins: `com.ezoic.sdk:ezoic-ads-sdk:1.28.1` and the `ezoic-swift-sdk-dist` Swift package exactly 1.28.1. No Unity API change.
+
 ## [1.28.0] - 2026-12-09
 
 Bug fixes. Uses native SDK 1.28.0 on Android and iOS. No API change: the behavior changes below need nothing in your game, except that you no longer need to destroy a full-screen ad after it is dismissed.
