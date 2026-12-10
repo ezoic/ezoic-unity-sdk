@@ -18,7 +18,7 @@
 -->
 <dependencies>
   <androidPackages>
-    <androidPackage spec="com.ezoic.sdk:ezoic-ads-sdk:1.28.0">
+    <androidPackage spec="com.ezoic.sdk:ezoic-ads-sdk:1.28.1">
       <repositories>
         <repository>https://repo1.maven.org/maven2</repository>
       </repositories>
@@ -27,7 +27,7 @@
   <!-- Exact version (no upToNextMajor), like the Android pin: iOS gets the native release this
        package was built and tested against. replacesPod: skip a trunk EzoicAdsSDK pod some
        other manifest might still declare. -->
-  <remoteSwiftPackage url="https://github.com/ezoic/ezoic-swift-sdk-dist.git" version="1.28.0">
+  <remoteSwiftPackage url="https://github.com/ezoic/ezoic-swift-sdk-dist.git" version="1.28.1">
     <swiftPackage name="EzoicAdsSDK" replacesPod="EzoicAdsSDK" />
   </remoteSwiftPackage>
 </dependencies>
