@@ -1,0 +1,149 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		5A1C2E3F4B5D6E7F8A9B0C1D /* EzoicAdsSDK in Frameworks */ = {isa = PBXBuildFile; productRef = 7E8F9A0B1C2D3E4F5A6B7C8D /* EzoicAdsSDK */; };
+		6B2D3F4A5C6E7F8A9B0C1D2E /* EzoicAdsUnityBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F9A0B1C2D3E4F5A6B7C8D9E /* EzoicAdsUnityBridge.swift */; };
+		9D863A272178BA6A0055A9E6 /* UnityFramework.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 9D863A1E2178BA6A0055A9E6 /* UnityFramework.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		9D863A282178BA6A0055A9E6 /* UnityFramework.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9D863A1E2178BA6A0055A9E6 /* UnityFramework.framework */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		9D863A292178BA6A0055A9E6 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				9D863A272178BA6A0055A9E6 /* UnityFramework.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		1D6058910D05DD3D006BFB54 /* ProductName.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ProductName.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8F9A0B1C2D3E4F5A6B7C8D9E /* EzoicAdsUnityBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = EzoicAdsUnityBridge.swift; path = "Libraries/com.ezoic.ads/Runtime/Plugins/iOS/EzoicAdsUnityBridge.swift"; sourceTree = SOURCE_ROOT; };
+		9D863A1E2178BA6A0055A9E6 /* UnityFramework.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = UnityFramework.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		1D60588F0D05DD3D006BFB54 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9D863A282178BA6A0055A9E6 /* UnityFramework.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9D863A1F2178BA6A0055A9E6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5A1C2E3F4B5D6E7F8A9B0C1D /* EzoicAdsSDK in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		19C28FACFE9D520D11CA2CBB /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				1D6058910D05DD3D006BFB54 /* ProductName.app */,
+				9D863A1E2178BA6A0055A9E6 /* UnityFramework.framework */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		29B97314FDCFA39411CA2CEA /* CustomTemplate */ = {
+			isa = PBXGroup;
+			children = (
+				8F9A0B1C2D3E4F5A6B7C8D9E /* EzoicAdsUnityBridge.swift */,
+				19C28FACFE9D520D11CA2CBB /* Products */,
+			);
+			name = CustomTemplate;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		1D6058900D05DD3D006BFB54 /* Unity-iPhone */ = {
+			isa = PBXNativeTarget;
+			buildPhases = (
+				1D60588F0D05DD3D006BFB54 /* Frameworks */,
+				9D863A292178BA6A0055A9E6 /* Embed Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "Unity-iPhone";
+			productName = "Unity-iPhone";
+			productReference = 1D6058910D05DD3D006BFB54 /* ProductName.app */;
+			productType = "com.apple.product-type.application";
+		};
+		9D863A1D2178BA6A0055A9E6 /* UnityFramework */ = {
+			isa = PBXNativeTarget;
+			buildPhases = (
+				9D863A1F2178BA6A0055A9E6 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = UnityFramework;
+			packageProductDependencies = (
+				7E8F9A0B1C2D3E4F5A6B7C8D /* EzoicAdsSDK */,
+			);
+			productName = UnityFramework;
+			productReference = 9D863A1E2178BA6A0055A9E6 /* UnityFramework.framework */;
+			productType = "com.apple.product-type.framework";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		29B97313FDCFA39411CA2CEA /* Project object */ = {
+			isa = PBXProject;
+			compatibilityVersion = "Xcode 3.2";
+			mainGroup = 29B97314FDCFA39411CA2CEA /* CustomTemplate */;
+			packageReferences = (
+				0F1A2B3C4D5E6F7A8B9C0D1E /* XCRemoteSwiftPackageReference "ezoic-swift-sdk-dist" */,
+			);
+			productRefGroup = 19C28FACFE9D520D11CA2CBB /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				1D6058900D05DD3D006BFB54 /* Unity-iPhone */,
+				9D863A1D2178BA6A0055A9E6 /* UnityFramework */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		0F1A2B3C4D5E6F7A8B9C0D1E /* XCRemoteSwiftPackageReference "ezoic-swift-sdk-dist" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/ezoic/ezoic-swift-sdk-dist.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.33.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		7E8F9A0B1C2D3E4F5A6B7C8D /* EzoicAdsSDK */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0F1A2B3C4D5E6F7A8B9C0D1E /* XCRemoteSwiftPackageReference "ezoic-swift-sdk-dist" */;
+			productName = EzoicAdsSDK;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 29B97313FDCFA39411CA2CEA /* Project object */;
+}
