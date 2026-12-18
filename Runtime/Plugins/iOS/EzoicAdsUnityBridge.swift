@@ -560,6 +560,14 @@ public func ezoic_unity_set_app_content(_ language: UnsafePointer<CChar>?, _ gen
     }
 }
 
+@_cdecl("ezoic_unity_set_content_url")
+public func ezoic_unity_set_content_url(_ url: UnsafePointer<CChar>?) {
+    let urlString = url.map { String(cString: $0) }
+    DispatchQueue.main.async {
+        EzoicAds.shared.setContentUrl(urlString)
+    }
+}
+
 @_cdecl("ezoic_unity_set_subject_to_coppa")
 public func ezoic_unity_set_subject_to_coppa(_ subject: Int32) {
     DispatchQueue.main.async {
