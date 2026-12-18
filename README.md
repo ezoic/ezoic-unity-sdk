@@ -25,7 +25,7 @@ guards in your game code.
 
 | | Android | iOS |
 | --- | --- | --- |
-| Native Ezoic SDK | `com.ezoic.sdk:ezoic-ads-sdk:1.29.0` (brings `com.ezoic.sdk:ezoic-consent-core:1.29.0` and `com.ezoic.sdk:ezoic-cmp-sdk:1.29.0`) | `EzoicAdsSDK` product of the `ezoic-swift-sdk-dist` Swift package, exactly 1.29.0 |
+| Native Ezoic SDK | `com.ezoic.sdk:ezoic-ads-sdk:1.32.0` (brings `com.ezoic.sdk:ezoic-consent-core:1.32.0` and `com.ezoic.sdk:ezoic-cmp-sdk:1.32.0`) | `EzoicAdsSDK` product of the `ezoic-swift-sdk-dist` Swift package, exactly 1.32.0 |
 | Google Mobile Ads (pulled in transitively) | 25.x (`play-services-ads:25.5.0`) | 13.x |
 | Meta Audience Network (pulled in transitively, [can be left out](#meta-audience-network-gam-sdk-bidding)) | Google's adapter `com.google.ads.mediation:facebook:6.21.0.3` (Meta Audience Network SDK 6.21.0) | Google's adapter 6.21.1.0 (`FBAudienceNetwork` 6.21.1) |
 | Toolchain | Target API Level 34+ (the SDK depends on `androidx.browser:browser:1.8.0`, which needs compileSdk 34+) | Xcode 26.2+ (required by Google Mobile Ads 13.x) |
@@ -40,7 +40,7 @@ installs as a Swift package while another plugin installs the `Google-Mobile-Ads
 CocoaPod, the app links two copies of Google Mobile Ads.
 
 The Android and iOS native SDKs can have their own version numbers (1.27.0 used Android 1.26.0
-with iOS 1.27.0). This release uses 1.29.0 on both. Both pins are exact: the iOS Swift package is
+with iOS 1.27.0). This release uses 1.32.0 on both. Both pins are exact: the iOS Swift package is
 no longer "up to next major", so an iOS build gets the same native release this package was
 tested with, as Android always has.
 
@@ -51,7 +51,7 @@ tested with, as Android always has.
 In Unity, open **Window → Package Manager → + → Add package from git URL…** and enter:
 
 ```
-https://github.com/ezoic/ezoic-unity-sdk.git#v1.29.0
+https://github.com/ezoic/ezoic-unity-sdk.git#v1.32.0
 ```
 
 Or add it to your project's `Packages/manifest.json` dependencies:
@@ -59,18 +59,18 @@ Or add it to your project's `Packages/manifest.json` dependencies:
 ```json
 {
   "dependencies": {
-    "com.ezoic.ads": "https://github.com/ezoic/ezoic-unity-sdk.git#v1.29.0"
+    "com.ezoic.ads": "https://github.com/ezoic/ezoic-unity-sdk.git#v1.32.0"
   }
 }
 ```
 
-The `#v1.29.0` suffix pins a released version; omit it to track the default branch.
+The `#v1.32.0` suffix pins a released version; omit it to track the default branch.
 
 ### 2. Provide the native Android library
 
-The Android ads run on the native `com.ezoic.sdk:ezoic-ads-sdk:1.29.0` library, which is
+The Android ads run on the native `com.ezoic.sdk:ezoic-ads-sdk:1.32.0` library, which is
 published on Maven Central together with the libraries it depends on,
-`com.ezoic.sdk:ezoic-consent-core:1.29.0` and the Ezoic CMP `com.ezoic.sdk:ezoic-cmp-sdk:1.29.0`
+`com.ezoic.sdk:ezoic-consent-core:1.32.0` and the Ezoic CMP `com.ezoic.sdk:ezoic-cmp-sdk:1.32.0`
 (Gradle and EDM4U add them for you). You need to make that dependency available to your Android build
 in **one** of two ways.
 
@@ -86,7 +86,7 @@ Maven Central repository to the generated `Assets/Plugins/Android/mainTemplate.g
 
 ```gradle
 dependencies {
-    implementation 'com.ezoic.sdk:ezoic-ads-sdk:1.29.0'
+    implementation 'com.ezoic.sdk:ezoic-ads-sdk:1.32.0'
 }
 ```
 
@@ -135,7 +135,7 @@ Make sure **Swift Package Manager Integration** is on in the iOS Resolver settin
 (**Edit → Project Settings → External Dependency Manager → iOS Resolver** for Unity's EDM,
 **Assets → External Dependency Manager → iOS Resolver → Settings** for EDM4U, where it is on by
 default). This package's `Editor/EzoicDependencies.xml` then makes the iOS Resolver add the
-`https://github.com/ezoic/ezoic-swift-sdk-dist.git` package (exactly version 1.29.0) to the
+`https://github.com/ezoic/ezoic-swift-sdk-dist.git` package (exactly version 1.32.0) to the
 generated Xcode project and link its `EzoicAdsSDK` product (the ads SDK with the
 Ezoic CMP and Meta Audience Network) to `UnityFramework`. With **Include Ezoic CMP** or
 **Include Meta Audience Network** off, this package then switches that product to the one
@@ -148,7 +148,7 @@ you open or build the project. No further action needed.
 If you do not use EDM, build the Xcode project from Unity, open `Unity-iPhone.xcodeproj`, and
 choose **File → Add Package Dependencies…**. Enter
 `https://github.com/ezoic/ezoic-swift-sdk-dist.git`, set **Dependency Rule** to
-**Exact Version** `1.29.0`, click **Add Package**, and add **one** ads product to the
+**Exact Version** `1.32.0`, click **Add Package**, and add **one** ads product to the
 `UnityFramework` target:
 
 | Product | Ezoic CMP | Meta Audience Network |
@@ -605,7 +605,7 @@ Each `vX.Y.Z` release also publishes it on its own as the tag `cmp-sdk/vX.Y.Z` (
 `upm/cmp-sdk`), whose root is the package:
 
 ```
-https://github.com/ezoic/ezoic-unity-sdk.git#cmp-sdk/v1.29.0
+https://github.com/ezoic/ezoic-unity-sdk.git#cmp-sdk/v1.32.0
 ```
 
 `EzoicCmp` has the same consent members as `EzoicAds` (`Initialize(domain)`,
