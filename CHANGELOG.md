@@ -5,6 +5,24 @@ All notable changes to the Ezoic Ads Unity SDK are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.33.0] - 2026-12-18
+
+InMobi, `SetContentUrl`, and iOS apps embed the SDK's dynamic frameworks. Uses native SDK 1.32.0 on Android and 1.33.0 on iOS (there is no Android 1.33.0: native 1.33.0 adds InMobi on iOS, and the Android SDK already includes it).
+
+### Added
+- **InMobi bids in Ezoic's Google Ad Manager auctions** (GAM SDK Bidding) through Google's InMobi mediation adapter: on iOS adapter 11.5.0.0 (InMobi SDK 11.5.0), new in native 1.33.0 and part of every ads product (`EzoicAdsSDK`, `…WithoutCMP`, `…NoMeta`); on Android `com.google.ads.mediation:inmobi:11.5.0.1`, which `ezoic-ads-sdk` already depends on. No app code, account or placement IDs; its wins report as Google Ad Manager impressions. See "InMobi (GAM SDK Bidding)" in the README.
+- iOS: add InMobi's SKAdNetwork ID `wzmmz9fp6w.skadnetwork` to `SKAdNetworkItems` (it is in [docs.ezoic.com/skadnetworkids.xml](https://docs.ezoic.com/skadnetworkids.xml)).
+- `EzoicAds.SetContentUrl(string url)`: the web page that matches the current screen, sent as the content URL of Google Ad Manager requests until the next call. `null` or blank goes back to your site, `https://<domain>/`. An absolute http(s) URL of at most 512 characters; anything else is dropped with a native warning. Can be called before `Initialize`. Android and iOS.
+
+### Changed
+- Native pins: `com.ezoic.sdk:ezoic-ads-sdk:1.32.0` and the `ezoic-swift-sdk-dist` Swift package exactly 1.33.0. If you add the Swift package in Xcode yourself, choose **Exact Version** 1.33.0.
+- iOS requires Google Mobile Ads 13.3 or later (was 13.0), which Google's InMobi adapter needs. Another plugin that pins Google Mobile Ads iOS must allow 13.3.
+- **Google Ad Manager requests carry a content URL and a publisher-provided ID (PPID)** (native 1.30.0). The content URL is your site, `https://<domain>/`, unless you call `SetContentUrl`. The PPID is an MD5 of the SDK's per-install random ID and your domain ID, never the advertising ID; it is not sent under COPPA, after a US opt-out, when ads are non-personalized, or while consent doesn't allow the SDK to store its ID. From native 1.32.0 it is also withheld when consent can't be read (a US GPP section whose opt-out can't be decoded, or a TC string without its GDPR data).
+- **Empty banners ask again** (native 1.32.0): a banner whose request ends with no ad retries up to 3 times while it is on screen, instead of staying empty until the screen is left.
+
+### Fixed
+- **iOS: the app embeds the SDK's dynamic frameworks.** Every ads product loads `InMobiSDK.framework` (new) and, already before this release, Amazon's `DTBiOSSDK.framework` and Prebid's `OMSDK_Prebidorg.framework`. EDM links the Swift package to `UnityFramework` only, and Xcode embeds a package's dynamic frameworks only in a target that links the package, so the app didn't contain them and a device build could stop at launch with `Library not loaded: @rpath/…framework`. Debug builds run on the Simulator didn't show it. The iOS build post-processor now adds the three frameworks to the `Unity-iPhone` target's **Embed Frameworks** phase (signed on copy), for every combination of **Include Ezoic CMP** and **Include Meta Audience Network**. It leaves the project alone when the app target links the package itself (Xcode embeds them then) and when they are already embedded. If you add the Swift package in Xcode yourself, build once more from Unity with **Append**, or embed them by hand (see the README).
+
 ## [1.29.0] - 2026-12-10
 
 Meta Audience Network. Uses native SDK 1.29.0 on Android and iOS. No change to the runtime API.
