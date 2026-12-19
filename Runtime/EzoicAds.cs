@@ -303,6 +303,32 @@ namespace Ezoic.Ads
             });
         }
 
+        /// <summary>
+        /// Sets the content URL sent with Google Ad Manager requests: the web page that matches what
+        /// the current screen shows, so ads can match the content. It stays until the next call; call
+        /// it again on each screen that has its own page. Null or blank goes back to the default, your
+        /// site (<c>https://&lt;domain&gt;/</c>). It must be an absolute http(s) URL of at most 512
+        /// characters; anything else is dropped with a native warning. Can be called before
+        /// <see cref="Initialize(EzoicConfiguration, Action{bool, string})"/>.
+        /// </summary>
+        public static void SetContentUrl(string url)
+        {
+            EzoicMainThreadDispatcher.Init();
+            AndroidBridge.RunOnUiThread(() =>
+            {
+                try
+                {
+                    // By descriptor: Unity cannot pick the overload from a null argument.
+                    AndroidBridge.CallVoid(AndroidBridge.Sdk, JniNames.EzoicAds.setContentUrl,
+                        JniNames.EzoicAds.setContentUrlSignature, url);
+                }
+                catch (Exception e)
+                {
+                    Debug.LogException(e);
+                }
+            });
+        }
+
         /// <summary>Tracks a pageview (Ezoic session/analytics signal).</summary>
         public static void TrackPageview()
         {
@@ -586,6 +612,27 @@ namespace Ezoic.Ads
             }
         }
 
+        /// <summary>
+        /// Sets the content URL sent with Google Ad Manager requests: the web page that matches what
+        /// the current screen shows, so ads can match the content. It stays until the next call; call
+        /// it again on each screen that has its own page. Null or blank goes back to the default, your
+        /// site (<c>https://&lt;domain&gt;/</c>). It must be an absolute http(s) URL of at most 512
+        /// characters; anything else is dropped with a native warning. Can be called before
+        /// <see cref="Initialize(EzoicConfiguration, Action{bool, string})"/>.
+        /// </summary>
+        public static void SetContentUrl(string url)
+        {
+            EzoicMainThreadDispatcher.Init();
+            try
+            {
+                IosBridge.SetContentUrl(url);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
+        }
+
         /// <summary>Tracks a pageview (Ezoic session/analytics signal).</summary>
         public static void TrackPageview()
         {
@@ -723,6 +770,13 @@ namespace Ezoic.Ads
 
         /// <summary>No-op on unsupported platforms.</summary>
         public static void SetAppContent(string language, string genre)
+        {
+            EzoicMainThreadDispatcher.Init();
+            WarnOnce();
+        }
+
+        /// <summary>No-op on unsupported platforms.</summary>
+        public static void SetContentUrl(string url)
         {
             EzoicMainThreadDispatcher.Init();
             WarnOnce();

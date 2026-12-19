@@ -1,9 +1,11 @@
 # XcodeGen spec of a stand-in for the Xcode project Unity generates and EDM's iOS Resolver
 # fills in: a UnityFramework framework target that compiles com.ezoic.ads' Swift bridge and
-# links the EzoicAdsSDK product of ezoic-swift-sdk-dist, as EDM adds it. check.sh builds it as
-# is, then after the "Include Ezoic CMP" / "Include Meta Audience Network" edits
-# (tools~/cmp-transform~) to each of the other three ads products, and checks which builds have
-# the CMP and Meta. EZOIC_DIST_VERSION is replaced with the version in
+# links the EzoicAdsSDK product of ezoic-swift-sdk-dist, as EDM adds it, and the Unity-iPhone
+# app target that embeds UnityFramework (and links nothing from the package). check.sh builds it
+# after the package's Xcode edits (tools~/cmp-transform~): each of the four ads products for the
+# "Include Ezoic CMP" / "Include Meta Audience Network" settings, and the dynamic frameworks
+# embedded in Unity-iPhone; it checks which builds have the CMP, Meta and InMobi, and archives the
+# app to check it embeds every framework UnityFramework loads. EZOIC_DIST_VERSION is replaced with the version in
 # Editor/EzoicDependencies.xml, pinned exactly as EDM does for a remoteSwiftPackage without
 # upToNextMajor/upToNextMinor.
 name: Unity-iPhone
@@ -29,3 +31,15 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: "5.0"
         DEAD_CODE_STRIPPING: YES
+  Unity-iPhone:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+    dependencies:
+      - target: UnityFramework
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ezoic.unity.cmplinkcheck.app
+        GENERATE_INFOPLIST_FILE: YES

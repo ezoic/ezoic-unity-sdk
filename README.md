@@ -25,14 +25,15 @@ guards in your game code.
 
 | | Android | iOS |
 | --- | --- | --- |
-| Native Ezoic SDK | `com.ezoic.sdk:ezoic-ads-sdk:1.29.0` (brings `com.ezoic.sdk:ezoic-consent-core:1.29.0` and `com.ezoic.sdk:ezoic-cmp-sdk:1.29.0`) | `EzoicAdsSDK` product of the `ezoic-swift-sdk-dist` Swift package, exactly 1.29.0 |
-| Google Mobile Ads (pulled in transitively) | 25.x (`play-services-ads:25.5.0`) | 13.x |
+| Native Ezoic SDK | `com.ezoic.sdk:ezoic-ads-sdk:1.33.1` (brings `com.ezoic.sdk:ezoic-consent-core:1.33.1` and `com.ezoic.sdk:ezoic-cmp-sdk:1.33.1`) | `EzoicAdsSDK` product of the `ezoic-swift-sdk-dist` Swift package, exactly 1.33.1 |
+| Google Mobile Ads (pulled in transitively) | 25.x (`play-services-ads:25.5.0`) | 13.3 or later 13.x |
 | Meta Audience Network (pulled in transitively, [can be left out](#meta-audience-network-gam-sdk-bidding)) | Google's adapter `com.google.ads.mediation:facebook:6.21.0.3` (Meta Audience Network SDK 6.21.0) | Google's adapter 6.21.1.0 (`FBAudienceNetwork` 6.21.1) |
+| InMobi ([GAM SDK Bidding](#inmobi-gam-sdk-bidding), pulled in transitively) | Google's adapter `com.google.ads.mediation:inmobi:11.5.0.1` | Google's adapter 11.5.0.0 (InMobi SDK 11.5.0, a dynamic framework) |
 | Toolchain | Target API Level 34+ (the SDK depends on `androidx.browser:browser:1.8.0`, which needs compileSdk 34+) | Xcode 26.2+ (required by Google Mobile Ads 13.x) |
 | Minimum OS | Android 7.0 (API 24) | iOS 15.0 |
 
 If your project also uses the Google Mobile Ads Unity plugin or another package that pins
-Google Mobile Ads, use a release built on Google Mobile Ads Android 25.x / iOS 13.x so EDM4U
+Google Mobile Ads, use a release built on Google Mobile Ads Android 25.x / iOS 13.3 or later 13.x so EDM4U
 can resolve a single version. The Android library needs `play-services-ads` 25.5.0, so a custom
 `mainTemplate.gradle` or another plugin that pins an older Google Mobile Ads version must allow
 25.5.0. On iOS, Google Mobile Ads must also come in through a single channel: if this package
@@ -40,7 +41,8 @@ installs as a Swift package while another plugin installs the `Google-Mobile-Ads
 CocoaPod, the app links two copies of Google Mobile Ads.
 
 The Android and iOS native SDKs can have their own version numbers (1.27.0 used Android 1.26.0
-with iOS 1.27.0). This release uses 1.29.0 on both. Both pins are exact: the iOS Swift package is
+with iOS 1.27.0). This release uses 1.33.1 on both: native 1.33 adds InMobi on iOS only (the Android SDK already
+included it), and Android 1.33.1 has no code change from 1.32.0. Both pins are exact: the iOS Swift package is
 no longer "up to next major", so an iOS build gets the same native release this package was
 tested with, as Android always has.
 
@@ -51,7 +53,7 @@ tested with, as Android always has.
 In Unity, open **Window → Package Manager → + → Add package from git URL…** and enter:
 
 ```
-https://github.com/ezoic/ezoic-unity-sdk.git#v1.29.0
+https://github.com/ezoic/ezoic-unity-sdk.git#v1.33.1
 ```
 
 Or add it to your project's `Packages/manifest.json` dependencies:
@@ -59,18 +61,18 @@ Or add it to your project's `Packages/manifest.json` dependencies:
 ```json
 {
   "dependencies": {
-    "com.ezoic.ads": "https://github.com/ezoic/ezoic-unity-sdk.git#v1.29.0"
+    "com.ezoic.ads": "https://github.com/ezoic/ezoic-unity-sdk.git#v1.33.1"
   }
 }
 ```
 
-The `#v1.29.0` suffix pins a released version; omit it to track the default branch.
+The `#v1.33.1` suffix pins a released version; omit it to track the default branch.
 
 ### 2. Provide the native Android library
 
-The Android ads run on the native `com.ezoic.sdk:ezoic-ads-sdk:1.29.0` library, which is
+The Android ads run on the native `com.ezoic.sdk:ezoic-ads-sdk:1.33.1` library, which is
 published on Maven Central together with the libraries it depends on,
-`com.ezoic.sdk:ezoic-consent-core:1.29.0` and the Ezoic CMP `com.ezoic.sdk:ezoic-cmp-sdk:1.29.0`
+`com.ezoic.sdk:ezoic-consent-core:1.33.1` and the Ezoic CMP `com.ezoic.sdk:ezoic-cmp-sdk:1.33.1`
 (Gradle and EDM4U add them for you). You need to make that dependency available to your Android build
 in **one** of two ways.
 
@@ -86,7 +88,7 @@ Maven Central repository to the generated `Assets/Plugins/Android/mainTemplate.g
 
 ```gradle
 dependencies {
-    implementation 'com.ezoic.sdk:ezoic-ads-sdk:1.29.0'
+    implementation 'com.ezoic.sdk:ezoic-ads-sdk:1.33.1'
 }
 ```
 
@@ -135,20 +137,24 @@ Make sure **Swift Package Manager Integration** is on in the iOS Resolver settin
 (**Edit → Project Settings → External Dependency Manager → iOS Resolver** for Unity's EDM,
 **Assets → External Dependency Manager → iOS Resolver → Settings** for EDM4U, where it is on by
 default). This package's `Editor/EzoicDependencies.xml` then makes the iOS Resolver add the
-`https://github.com/ezoic/ezoic-swift-sdk-dist.git` package (exactly version 1.29.0) to the
+`https://github.com/ezoic/ezoic-swift-sdk-dist.git` package (exactly version 1.33.1) to the
 generated Xcode project and link its `EzoicAdsSDK` product (the ads SDK with the
 Ezoic CMP and Meta Audience Network) to `UnityFramework`. With **Include Ezoic CMP** or
 **Include Meta Audience Network** off, this package then switches that product to the one
 without them (see [Using your own CMP](#using-your-own-cmp) and
 [Meta Audience Network](#meta-audience-network-gam-sdk-bidding)).
-Xcode resolves the package, and Google Mobile Ads, Prebid Mobile and Amazon APS with it, when
-you open or build the project. No further action needed.
+It also embeds the package's dynamic frameworks (`InMobiSDK.framework`, Amazon's
+`DTBiOSSDK.framework` and Prebid's `OMSDK_Prebidorg.framework`) in the `Unity-iPhone` app
+target: Xcode embeds a package's dynamic frameworks only in a target that links the package,
+and here only `UnityFramework` does.
+Xcode resolves the package, and Google Mobile Ads, Prebid Mobile, Amazon APS and InMobi with it,
+when you open or build the project. No further action needed.
 
 **Option B — Add the Swift package in Xcode.**
 If you do not use EDM, build the Xcode project from Unity, open `Unity-iPhone.xcodeproj`, and
 choose **File → Add Package Dependencies…**. Enter
 `https://github.com/ezoic/ezoic-swift-sdk-dist.git`, set **Dependency Rule** to
-**Exact Version** `1.29.0`, click **Add Package**, and add **one** ads product to the
+**Exact Version** `1.33.1`, click **Add Package**, and add **one** ads product to the
 `UnityFramework` target:
 
 | Product | Ezoic CMP | Meta Audience Network |
@@ -157,6 +163,14 @@ choose **File → Add Package Dependencies…**. Enter
 | `EzoicAdsSDKWithoutCMP` ([Using your own CMP](#using-your-own-cmp)) | no | yes |
 | `EzoicAdsSDKNoMeta` ([Meta Audience Network](#meta-audience-network-gam-sdk-bidding)) | yes | no |
 | `EzoicAdsSDKWithoutCMPNoMeta` | no | no |
+
+Every ads product loads three dynamic frameworks that the app itself must embed:
+`InMobiSDK.framework`, `DTBiOSSDK.framework` and `OMSDK_Prebidorg.framework`. Without them a
+device build stops at launch (`Library not loaded: @rpath/InMobiSDK.framework/InMobiSDK`);
+a debug build run on the Simulator does not show it. Build once more from Unity with **Append**
+after adding the package, and this package's build step embeds them in `Unity-iPhone`. Or add
+them yourself: in `Unity-iPhone` → **Build Phases** → **Embed Frameworks**, add each from the
+build products folder (`BUILT_PRODUCTS_DIR`) with **Code Sign On Copy**.
 
 A **Replace** build from Unity regenerates the Xcode project and drops the package, so use
 **Append** or add it again.
@@ -180,7 +194,8 @@ ID, `NSUserTrackingUsageDescription` and the SKAdNetwork IDs; see
 Google's: Apple reads these only from the app's `Info.plist`, and buyers whose ID is missing
 (Amazon, InMobi, Meta, Magnite, PubMatic and other non-Google buyers) can't use SKAdNetwork
 attribution. From 1.29.0 that includes Meta's `v9wttpbfk9.skadnetwork` and
-`n38lu8286q.skadnetwork` (unless you leave Meta out). Unity writes a new `Info.plist` when it
+`n38lu8286q.skadnetwork` (unless you leave Meta out), and from 1.33.1 InMobi's
+`wzmmz9fp6w.skadnetwork`. Unity writes a new `Info.plist` when it
 replaces the Xcode project, so re-apply these after each such build (for example from a `[PostProcessBuild]` editor script).
 
 ## Meta Audience Network (GAM SDK Bidding)
@@ -245,6 +260,28 @@ What to know:
   provider 89.
 - **US state privacy:** after a US opt-out the native SDK turns on Meta's Limited Data Use
   before each Google Ad Manager request, and turns it off when the opt-out is gone.
+
+## InMobi (GAM SDK Bidding)
+
+From 1.33.1 InMobi bids for your banner, interstitial and rewarded inventory in Ezoic's Google
+Ad Manager auctions (GAM SDK Bidding) on both platforms, through Google's InMobi mediation
+adapter. Its wins report as Google Ad Manager impressions. There is nothing to configure or
+initialize in your game, and no InMobi account or placement IDs: Ezoic maps InMobi's placements
+in Google Ad Manager.
+
+- **Android:** the native `ezoic-ads-sdk` already depends on Google's adapter
+  `com.google.ads.mediation:inmobi:11.5.0.1`; nothing changes for Android in this release.
+- **iOS:** native 1.33.0 adds Google's adapter 11.5.0.0 (InMobi SDK 11.5.0) to every ads product,
+  the `…WithoutCMP` and `…NoMeta` ones too. There is no setting to leave it out. It needs
+  Google Mobile Ads 13.3 or later, which the Swift package now requires.
+- **Dynamic framework (iOS):** InMobi's SDK is a dynamic framework, unlike the rest of the
+  Ezoic SDK. The app target must embed it, along with `DTBiOSSDK.framework` and
+  `OMSDK_Prebidorg.framework`; this package's iOS build step does that for `Unity-iPhone` (see
+  [Provide the native iOS library](#4-provide-the-native-ios-library)). If your build pipeline
+  replaces Unity's app target or links the package only from a framework target of its own,
+  embed these three frameworks in the app target yourself.
+- **SKAdNetwork (iOS):** add InMobi's `wzmmz9fp6w.skadnetwork` to `SKAdNetworkItems` in
+  `Info.plist`. It is in [docs.ezoic.com/skadnetworkids.xml](https://docs.ezoic.com/skadnetworkids.xml).
 
 ## Quick start
 
@@ -406,7 +443,17 @@ EzoicAds.Initialize(new EzoicConfiguration("example.com") { AppPaid = false }, (
 // The app's content language (ISO-639-1, e.g. "en") and genre, sent with every later ad
 // request. Can be called before Initialize; SetAppContent(null, null) clears it.
 EzoicAds.SetAppContent(language: "en", genre: "Puzzle");
+
+// The web page that matches the current screen, sent as the content URL of Google Ad Manager
+// requests until the next call. Null goes back to the default, your site (https://<domain>/).
+EzoicAds.SetContentUrl("https://example.com/recipes/42");
 ```
+
+Google Ad Manager requests carry a content URL (your site, `https://<domain>/`, unless you call
+`SetContentUrl`) and a publisher-provided ID (PPID): an MD5 of the SDK's per-install random ID
+and your domain ID, never the advertising ID. The PPID is not sent under COPPA, after a US
+opt-out, when ads are non-personalized, or while consent doesn't allow the SDK to store its ID
+or can't be read.
 
 ### Banner ad
 
@@ -568,6 +615,7 @@ platform that is not yet supported:
 | `SetGPPConsent(string gppString, string sectionIds)` | Set GPP consent. |
 | `SetSubjectToCOPPA(bool subject)` | Flag child-directed treatment. |
 | `SetAppContent(string language, string genre)` | Describe the app's content to bidders (ISO-639-1 language, free-text genre); `null` for both clears it. |
+| `SetContentUrl(string url)` | The web page matching the current screen, sent as the content URL of Google Ad Manager requests until the next call (absolute http(s) URL, at most 512 characters); `null` goes back to your site. |
 | `Version` | Native SDK version string (empty on unsupported platforms). |
 
 `ConsentResult` has `Outcome` (`ConsentOutcome`: `NotRequired`, `AlreadyDecided`, `Decided`,
@@ -605,7 +653,7 @@ Each `vX.Y.Z` release also publishes it on its own as the tag `cmp-sdk/vX.Y.Z` (
 `upm/cmp-sdk`), whose root is the package:
 
 ```
-https://github.com/ezoic/ezoic-unity-sdk.git#cmp-sdk/v1.29.0
+https://github.com/ezoic/ezoic-unity-sdk.git#cmp-sdk/v1.33.1
 ```
 
 `EzoicCmp` has the same consent members as `EzoicAds` (`Initialize(domain)`,

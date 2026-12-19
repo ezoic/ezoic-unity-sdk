@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -342,6 +343,329 @@ namespace Ezoic.Ads.Editor
         }
     }
 
+    /// <summary>
+    /// Embeds the dynamic frameworks that the <c>ezoic-swift-sdk-dist</c> ads products bring into
+    /// Unity's app target (<c>Unity-iPhone</c>).
+    /// <para>
+    /// EDM's iOS Resolver links the ads product to <c>UnityFramework</c>. Xcode embeds a Swift
+    /// package's dynamic frameworks only into an app target that links the package itself, so
+    /// <c>UnityFramework</c> would load <c>@rpath/InMobiSDK.framework</c> (and Amazon's and Prebid's
+    /// Open Measurement frameworks) from an app that doesn't contain them, and the app would stop at
+    /// launch on a device. Debug simulator builds hide this: Xcode adds an absolute rpath to the
+    /// build folder. This adds the frameworks, from the build products folder, to the app target's
+    /// "Embed Frameworks" phase (creating the phase if needed), signed on copy.
+    /// </para>
+    /// Nothing changes when no target links an ads product of the dist package, when the app target
+    /// links one itself (Xcode then embeds them), or when a framework is already embedded, so applying
+    /// it twice changes nothing. tools~/ios-cmp-link~/check.sh archives an app and fails if
+    /// <c>UnityFramework</c> loads any <c>@rpath</c> framework the app doesn't embed, which keeps
+    /// <see cref="Frameworks"/> in step with the dist package.
+    /// </summary>
+    internal static class XcodeEmbedFrameworks
+    {
+        internal const string AppTargetName = "Unity-iPhone";
+
+        /// <summary>The dynamic frameworks every ads product of the dist package links.</summary>
+        internal static readonly string[] Frameworks =
+        {
+            "InMobiSDK.framework",        // InMobi SDK, through Google's InMobi adapter
+            "DTBiOSSDK.framework",        // Amazon Publisher Services
+            "OMSDK_Prebidorg.framework",  // Prebid Mobile's Open Measurement SDK
+        };
+
+        private static readonly HashSet<string> AdsProducts = new HashSet<string>(StringComparer.Ordinal)
+        {
+            XcodeCmpProduct.WithCmp, XcodeCmpProduct.WithoutCmp, XcodeCmpProduct.WithCmpNoMeta, XcodeCmpProduct.WithoutCmpNoMeta,
+        };
+
+        internal struct Result
+        {
+            /// <summary>The project text after the edit (the input when nothing changed or on error).</summary>
+            public string Text;
+
+            /// <summary>Whether a target links an ads product of ezoic-swift-sdk-dist.</summary>
+            public bool AdsProductLinked;
+
+            /// <summary>Whether the project has the Unity-iPhone application target.</summary>
+            public bool AppTargetFound;
+
+            /// <summary>Whether the app target links an ads product itself (Xcode embeds then; nothing is added).</summary>
+            public bool AppLinksAdsProduct;
+
+            /// <summary>Frameworks added to the app target's Embed Frameworks phase by this call.</summary>
+            public List<string> Added;
+
+            /// <summary>Frameworks the app target already embedded.</summary>
+            public int AlreadyEmbedded;
+
+            /// <summary>Set when the project could not be parsed; Text is then the input.</summary>
+            public string Error;
+        }
+
+        internal static Result Apply(string pbxproj)
+        {
+            if (pbxproj == null)
+            {
+                throw new ArgumentNullException(nameof(pbxproj));
+            }
+
+            var result = new Result { Text = pbxproj, Added = new List<string>() };
+            PbxValue root;
+            try
+            {
+                root = PbxParser.ParseRoot(pbxproj);
+            }
+            catch (FormatException e)
+            {
+                result.Error = e.Message;
+                return result;
+            }
+
+            PbxValue objectsValue = root.Entries["objects"];
+            Dictionary<string, PbxValue> objects = objectsValue.Entries;
+
+            var adsDependencies = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var entry in objects)
+            {
+                if (entry.Value.Isa != "XCSwiftPackageProductDependency" || !AdsProducts.Contains(entry.Value.Scalar("productName") ?? ""))
+                {
+                    continue;
+                }
+
+                PbxValue package;
+                string url = objects.TryGetValue(entry.Value.Scalar("package") ?? "", out package) ? package.Scalar("repositoryURL") : null;
+                if (url != null && url.IndexOf(XcodeCmpProduct.DistRepository, StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    adsDependencies.Add(entry.Key);
+                }
+            }
+
+            var adsBuildFiles = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var entry in objects)
+            {
+                if (entry.Value.Isa == "PBXBuildFile" && adsDependencies.Contains(entry.Value.Scalar("productRef") ?? ""))
+                {
+                    adsBuildFiles.Add(entry.Key);
+                }
+            }
+
+            result.AdsProductLinked = adsBuildFiles.Count > 0;
+            PbxValue app = null;
+            foreach (var entry in objects)
+            {
+                if (entry.Value.Isa == "PBXNativeTarget" && entry.Value.Scalar("name") == AppTargetName &&
+                    entry.Value.Scalar("productType") == "com.apple.product-type.application")
+                {
+                    app = entry.Value;
+                    break;
+                }
+            }
+
+            result.AppTargetFound = app != null;
+            if (!result.AdsProductLinked || app == null)
+            {
+                return result;
+            }
+
+            PbxValue phases;
+            if (!app.Entries.TryGetValue("buildPhases", out phases) || phases.Items == null)
+            {
+                result.Error = "project.pbxproj: the " + AppTargetName + " target has no buildPhases";
+                return result;
+            }
+
+            PbxValue embedPhase = null;
+            foreach (PbxValue phaseId in phases.Items)
+            {
+                PbxValue phase;
+                if (phaseId.Text == null || !objects.TryGetValue(phaseId.Text, out phase) || phase.Entries == null)
+                {
+                    continue;
+                }
+
+                PbxValue files;
+                if (phase.Entries.TryGetValue("files", out files) && files.Items != null)
+                {
+                    foreach (PbxValue file in files.Items)
+                    {
+                        if (file.Text != null && adsBuildFiles.Contains(file.Text))
+                        {
+                            result.AppLinksAdsProduct = true;
+                        }
+                    }
+                }
+
+                if (embedPhase == null && phase.Isa == "PBXCopyFilesBuildPhase" && phase.Scalar("dstSubfolderSpec") == "10" &&
+                    string.IsNullOrEmpty(phase.Scalar("dstPath")) && files != null && files.Items != null)
+                {
+                    embedPhase = phase;
+                }
+            }
+
+            if (result.AppLinksAdsProduct)
+            {
+                return result;
+            }
+
+            var embedded = new HashSet<string>(StringComparer.Ordinal);
+            if (embedPhase != null)
+            {
+                foreach (PbxValue file in embedPhase.Entries["files"].Items)
+                {
+                    PbxValue buildFile, fileRef;
+                    if (file.Text != null && objects.TryGetValue(file.Text, out buildFile) &&
+                        objects.TryGetValue(buildFile.Scalar("fileRef") ?? "", out fileRef))
+                    {
+                        string path = fileRef.Scalar("path") ?? fileRef.Scalar("name") ?? "";
+                        embedded.Add(path.Substring(path.LastIndexOf('/') + 1));
+                    }
+                }
+            }
+
+            PbxValue mainGroupValue = null;
+            foreach (var entry in objects)
+            {
+                PbxValue group;
+                if (entry.Value.Isa == "PBXProject" && objects.TryGetValue(entry.Value.Scalar("mainGroup") ?? "", out group))
+                {
+                    group.Entries.TryGetValue("children", out mainGroupValue);
+                    break;
+                }
+            }
+
+            if (mainGroupValue == null || mainGroupValue.Items == null)
+            {
+                result.Error = "project.pbxproj: no main group";
+                return result;
+            }
+
+            var ids = new HashSet<string>(objects.Keys, StringComparer.Ordinal);
+            var newObjects = new StringBuilder();
+            var embedItems = new StringBuilder();
+            var groupItems = new StringBuilder();
+            foreach (string framework in Frameworks)
+            {
+                if (embedded.Contains(framework))
+                {
+                    result.AlreadyEmbedded++;
+                    continue;
+                }
+
+                string fileRefId = NewId(ids, framework + "/fileRef");
+                string buildFileId = NewId(ids, framework + "/embed");
+                newObjects.Append("\n\t\t").Append(fileRefId).Append(" /* ").Append(framework)
+                    .Append(" */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = ").Append(framework)
+                    .Append("; sourceTree = BUILT_PRODUCTS_DIR; };");
+                newObjects.Append("\n\t\t").Append(buildFileId).Append(" /* ").Append(framework)
+                    .Append(" in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = ").Append(fileRefId).Append(" /* ").Append(framework)
+                    .Append(" */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };");
+                embedItems.Append(buildFileId).Append(" /* ").Append(framework).Append(" in Embed Frameworks */,\n");
+                groupItems.Append(fileRefId).Append(" /* ").Append(framework).Append(" */,\n");
+                result.Added.Add(framework);
+            }
+
+            if (result.Added.Count == 0)
+            {
+                return result;
+            }
+
+            // Insertions as (offset, text), applied from the end so earlier offsets stay valid.
+            var insertions = new List<KeyValuePair<int, string>>();
+            if (embedPhase != null)
+            {
+                insertions.Add(AppendToArray(pbxproj, embedPhase.Entries["files"], embedItems.ToString()));
+            }
+            else
+            {
+                string phaseId = NewId(ids, "Embed Frameworks/phase");
+                newObjects.Append("\n\t\t").Append(phaseId).Append(" /* Embed Frameworks */ = {\n")
+                    .Append("\t\t\tisa = PBXCopyFilesBuildPhase;\n")
+                    .Append("\t\t\tbuildActionMask = 2147483647;\n")
+                    .Append("\t\t\tdstPath = \"\";\n")
+                    .Append("\t\t\tdstSubfolderSpec = 10;\n")
+                    .Append("\t\t\tfiles = (\n");
+                foreach (string line in embedItems.ToString().Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    newObjects.Append("\t\t\t\t").Append(line).Append('\n');
+                }
+
+                newObjects.Append("\t\t\t);\n")
+                    .Append("\t\t\tname = \"Embed Frameworks\";\n")
+                    .Append("\t\t\trunOnlyForDeploymentPostprocessing = 0;\n")
+                    .Append("\t\t};");
+                insertions.Add(AppendToArray(pbxproj, phases, phaseId + " /* Embed Frameworks */,\n"));
+            }
+
+            insertions.Add(AppendToArray(pbxproj, mainGroupValue, groupItems.ToString()));
+            insertions.Add(new KeyValuePair<int, string>(objectsValue.Start + 1, newObjects.ToString()));
+            insertions.Sort((a, b) => b.Key.CompareTo(a.Key));
+            var text = new StringBuilder(pbxproj);
+            foreach (var insertion in insertions)
+            {
+                text.Insert(insertion.Key, insertion.Value);
+            }
+
+            result.Text = text.ToString();
+            return result;
+        }
+
+        /// <summary>
+        /// The insertion that appends <paramref name="lines"/> ("item,\n" each) as the last items of
+        /// <paramref name="array"/>, adding the comma a last item without one needs.
+        /// </summary>
+        private static KeyValuePair<int, string> AppendToArray(string pbxproj, PbxValue array, string lines)
+        {
+            int close = array.End - 1;
+            int lineStart = pbxproj.LastIndexOf('\n', close) + 1;
+            string closeIndent = pbxproj.Substring(lineStart, close - lineStart);
+            bool closeOnOwnLine = closeIndent.Trim().Length == 0;
+            var text = new StringBuilder();
+            if (array.Items.Count > 0 && !array.TrailingComma)
+            {
+                text.Append(',');
+            }
+
+            string itemIndent = closeOnOwnLine ? closeIndent + "\t" : " ";
+            if (!closeOnOwnLine)
+            {
+                text.Append('\n');
+            }
+
+            bool first = closeOnOwnLine;
+            foreach (string line in lines.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                // The closing parenthesis already sits after closeIndent: the first item reuses it.
+                text.Append(first ? "\t" : itemIndent).Append(line).Append('\n');
+                first = false;
+            }
+
+            text.Append(closeOnOwnLine ? closeIndent : string.Empty);
+            return new KeyValuePair<int, string>(close, text.ToString());
+        }
+
+        /// <summary>A 24-hex-digit object id derived from <paramref name="seed"/>, unused in <paramref name="ids"/>.</summary>
+        private static string NewId(HashSet<string> ids, string seed)
+        {
+            using (MD5 md5 = MD5.Create())
+            {
+                for (int attempt = 0; ; attempt++)
+                {
+                    byte[] hash = md5.ComputeHash(Encoding.UTF8.GetBytes("com.ezoic.ads/" + seed + "/" + attempt));
+                    var id = new StringBuilder(24);
+                    for (int i = 0; i < 12; i++)
+                    {
+                        id.Append(hash[i].ToString("X2", CultureInfo.InvariantCulture));
+                    }
+
+                    if (ids.Add(id.ToString()))
+                    {
+                        return id.ToString();
+                    }
+                }
+            }
+        }
+    }
+
     /// <summary>A parsed value of an old-style (OpenStep) property list, with its source span.</summary>
     internal sealed class PbxValue
     {
@@ -350,6 +674,12 @@ namespace Ezoic.Ads.Editor
 
         /// <summary>Dictionary entries; null for a scalar or an array.</summary>
         public Dictionary<string, PbxValue> Entries;
+
+        /// <summary>Array items; null for a scalar or a dictionary.</summary>
+        public List<PbxValue> Items;
+
+        /// <summary>For an array: whether its last item is followed by a comma.</summary>
+        public bool TrailingComma;
 
         /// <summary>Source span of the value (for a quoted scalar, including the quotes).</summary>
         public int Start;
@@ -383,6 +713,13 @@ namespace Ezoic.Ads.Editor
         /// <exception cref="FormatException">The text is not a property list with an objects dictionary.</exception>
         internal static Dictionary<string, PbxValue> ParseObjects(string pbxproj)
         {
+            return ParseRoot(pbxproj).Entries["objects"].Entries;
+        }
+
+        /// <summary>Parses the whole file and returns its root dictionary, which has an objects dictionary.</summary>
+        /// <exception cref="FormatException">The text is not a property list with an objects dictionary.</exception>
+        internal static PbxValue ParseRoot(string pbxproj)
+        {
             var parser = new PbxParser(pbxproj);
             PbxValue root = parser.ParseValue();
             parser.SkipTrivia();
@@ -397,7 +734,7 @@ namespace Ezoic.Ads.Editor
                 throw new FormatException("project.pbxproj has no objects dictionary");
             }
 
-            return objects.Entries;
+            return root;
         }
 
         private FormatException Error(string message)
@@ -487,7 +824,7 @@ namespace Ezoic.Ads.Editor
 
         private PbxValue ParseArray()
         {
-            var value = new PbxValue { Start = _i };
+            var value = new PbxValue { Start = _i, Items = new List<PbxValue>() };
             _i++;
             while (true)
             {
@@ -503,9 +840,10 @@ namespace Ezoic.Ads.Editor
                     break;
                 }
 
-                ParseValue();
+                value.Items.Add(ParseValue());
                 SkipTrivia();
-                if (_i < _s.Length && _s[_i] == ',')
+                value.TrailingComma = _i < _s.Length && _s[_i] == ',';
+                if (value.TrailingComma)
                 {
                     _i++;
                 }

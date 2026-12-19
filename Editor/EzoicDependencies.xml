@@ -3,11 +3,13 @@
   External Dependency Manager (EDM / EDM4U) dependency manifest.
   Declares the native Ezoic Ads libraries so the resolvers add them to the
   generated builds: the Android Resolver adds the Maven package to Gradle
-  (com.ezoic.sdk:ezoic-consent-core, com.ezoic.sdk:ezoic-cmp-sdk and, from
-  1.29.0, Google's Meta adapter com.google.ads.mediation:facebook come with
-  it), and the iOS Resolver adds the Swift package to the generated Xcode
-  project and links its EzoicAdsSDK product (ads, the Ezoic CMP and Meta
-  Audience Network).
+  (com.ezoic.sdk:ezoic-consent-core, com.ezoic.sdk:ezoic-cmp-sdk and Google's
+  Meta and InMobi adapters come with it), and the iOS Resolver adds the Swift
+  package to the generated Xcode project and links its EzoicAdsSDK product
+  (ads, the Ezoic CMP, Meta Audience Network and InMobi) to UnityFramework.
+  The post-processor then embeds the package's dynamic frameworks (InMobiSDK,
+  DTBiOSSDK, OMSDK_Prebidorg) in the Unity-iPhone app target, which Xcode
+  doesn't do for a package linked only by a framework target.
   With "Include Ezoic CMP" or "Include Meta Audience Network" off (Project
   Settings > Ezoic), this package's build post-processors
   (Editor/EzoicCmpBuildProcessor.cs) exclude ezoic-cmp-sdk / the Meta adapter
@@ -22,7 +24,7 @@
 -->
 <dependencies>
   <androidPackages>
-    <androidPackage spec="com.ezoic.sdk:ezoic-ads-sdk:1.29.0">
+    <androidPackage spec="com.ezoic.sdk:ezoic-ads-sdk:1.33.1">
       <repositories>
         <repository>https://repo1.maven.org/maven2</repository>
       </repositories>
@@ -31,7 +33,7 @@
   <!-- Exact version (no upToNextMajor), like the Android pin: iOS gets the native release this
        package was built and tested against. replacesPod: skip a trunk EzoicAdsSDK pod some
        other manifest might still declare. -->
-  <remoteSwiftPackage url="https://github.com/ezoic/ezoic-swift-sdk-dist.git" version="1.29.0">
+  <remoteSwiftPackage url="https://github.com/ezoic/ezoic-swift-sdk-dist.git" version="1.33.1">
     <swiftPackage name="EzoicAdsSDK" replacesPod="EzoicAdsSDK" />
   </remoteSwiftPackage>
 </dependencies>

@@ -186,14 +186,16 @@ jobs:
         run: "tools~/android-cmp-exclude~/check.sh \"$RUNNER_TEMP/android-cmp-exclude\""
 
   # "Include Ezoic CMP" and "Include Meta Audience Network", iOS, end to end without a Unity
-  # Editor: builds a stand-in for Unity's UnityFramework target (tools~/ios-cmp-link~/project.yml:
-  # com.ezoic.ads' Swift bridge plus the EzoicAdsSDK product of ezoic-swift-sdk-dist, as EDM adds
-  # it) for the simulator, then switches it with the exact edit the Editor post-processor makes
+  # Editor: builds a stand-in for Unity's Xcode project (tools~/ios-cmp-link~/project.yml:
+  # UnityFramework with com.ezoic.ads' Swift bridge plus the EzoicAdsSDK product of
+  # ezoic-swift-sdk-dist, as EDM adds it, and the Unity-iPhone app embedding UnityFramework) for
+  # the simulator, then switches it with the exact edits the Editor post-processor makes
   # (tools~/cmp-transform~) to EzoicAdsSDKWithoutCMP, EzoicAdsSDKNoMeta and
   # EzoicAdsSDKWithoutCMPNoMeta, building each. The CMP's EZBuiltInCmpProvider class (a missing
   # link fails silently at runtime) must be linked exactly with the CMP on, Google's Meta adapter
-  # (GADMediationAdapterFacebook) and Meta's FB* classes exactly with Meta on, and the bridge
-  # always.
+  # (GADMediationAdapterFacebook) and Meta's FB* classes exactly with Meta on, Google's InMobi
+  # adapter and the bridge always. The app must embed every @rpath framework UnityFramework loads
+  # (InMobiSDK, DTBiOSSDK, OMSDK_Prebidorg), in each simulator build and in a device archive.
   cmp-removal-ios:
     runs-on: macos-26
     timeout-minutes: 45

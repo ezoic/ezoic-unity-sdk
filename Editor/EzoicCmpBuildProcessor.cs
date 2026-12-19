@@ -23,9 +23,12 @@ namespace Ezoic.Ads.Editor
     /// the ads product for the two settings instead of <c>EzoicAdsSDK</c>:
     /// <c>EzoicAdsSDKWithoutCMP</c> (CMP off), <c>EzoicAdsSDKNoMeta</c> (Meta off) or
     /// <c>EzoicAdsSDKWithoutCMPNoMeta</c> (both off). With both on it switches a previous build's
-    /// product back to <c>EzoicAdsSDK</c>.</item>
+    /// product back to <c>EzoicAdsSDK</c>. With any settings it then embeds the package's dynamic
+    /// frameworks (InMobi, Amazon, Prebid's Open Measurement SDK) in the <c>Unity-iPhone</c> app
+    /// target, which Xcode doesn't do for a package linked only by <c>UnityFramework</c>
+    /// (<see cref="XcodeEmbedFrameworks"/>).</item>
     /// </list>
-    /// With both settings on (the default) a fresh build is left exactly as Unity and EDM wrote it.
+    /// With both settings on (the default) Android builds are left exactly as Unity and EDM wrote them.
     /// </summary>
     public sealed class EzoicCmpBuildProcessor : IPreprocessBuildWithReport, IPostGenerateGradleAndroidProject
     {
@@ -193,12 +196,15 @@ namespace Ezoic.Ads.Editor
                 return;
             }
 
-            XcodeCmpProduct.Result result = XcodeCmpProduct.Apply(File.ReadAllText(pbxproj), includeCmp, includeMeta);
+            string before = File.ReadAllText(pbxproj);
+            XcodeCmpProduct.Result result = XcodeCmpProduct.Apply(before, includeCmp, includeMeta);
             if (result.Error != null)
             {
                 if (defaults)
                 {
-                    Debug.LogWarning(LogPrefix + "could not read the Xcode project to check the linked Ezoic product: " + result.Error);
+                    // The app would stop at launch without the embedded frameworks: say so loudly,
+                    // but keep the build (the frameworks can be embedded by hand in Xcode).
+                    Debug.LogError(LogPrefix + "could not read the Xcode project (" + result.Error + "). " + EmbedByHand);
                     return;
                 }
 
@@ -209,9 +215,10 @@ namespace Ezoic.Ads.Editor
 
             if (result.Switched > 0)
             {
-                File.WriteAllText(pbxproj, result.Text);
                 Debug.Log(LogPrefix + "the Xcode project now links " + wanted + " (" + settings + ").");
             }
+
+            EmbedDynamicFrameworks(pbxproj, before, result.Text);
 
             if (result.Switched > 0 && result.AlreadyWanted > 0)
             {
@@ -227,6 +234,39 @@ namespace Ezoic.Ads.Editor
                                  ". If you add the package yourself, add the " + wanted + " product.");
             }
         }
+
+        /// <summary>
+        /// Embeds the ads product's dynamic frameworks in the app target and writes the project when
+        /// it differs from <paramref name="original"/>.
+        /// </summary>
+        private static void EmbedDynamicFrameworks(string pbxproj, string original, string text)
+        {
+            XcodeEmbedFrameworks.Result embed = XcodeEmbedFrameworks.Apply(text);
+            if (embed.Error != null)
+            {
+                Debug.LogError(LogPrefix + "could not embed the Ezoic SDK's dynamic frameworks (" + embed.Error + "). " + EmbedByHand);
+            }
+            else if (embed.Added.Count > 0)
+            {
+                Debug.Log(LogPrefix + "embedded " + string.Join(", ", embed.Added) + " in the " +
+                          XcodeEmbedFrameworks.AppTargetName + " target.");
+            }
+            else if (embed.AdsProductLinked && !embed.AppTargetFound)
+            {
+                Debug.LogError(LogPrefix + "the Xcode project has no " + XcodeEmbedFrameworks.AppTargetName +
+                               " application target to embed the Ezoic SDK's dynamic frameworks in. " + EmbedByHand);
+            }
+
+            string updated = embed.Error != null ? text : embed.Text;
+            if (updated != original)
+            {
+                File.WriteAllText(pbxproj, updated);
+            }
+        }
+
+        private static string EmbedByHand =>
+            "In Xcode, add " + string.Join(", ", XcodeEmbedFrameworks.Frameworks) + " from the build products folder to your app " +
+            "target's Embed Frameworks build phase with Code Sign On Copy, or the app stops at launch on a device.";
 
         private static bool StandaloneCmpPackageInstalled()
         {

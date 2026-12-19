@@ -37,6 +37,8 @@ namespace Ezoic.Ads.Android
             internal const string isPrivacyOptionsRequired = "isPrivacyOptionsRequired";
             internal const string isBuiltInCmpIncluded = "isBuiltInCmpIncluded";
             internal const string setAppContent = "setAppContent";
+            internal const string setContentUrl = "setContentUrl";
+            internal const string setContentUrlSignature = "(Ljava/lang/String;)V";
             internal const string VERSION = "VERSION";
         }
 

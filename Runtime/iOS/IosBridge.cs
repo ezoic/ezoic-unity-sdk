@@ -204,6 +204,12 @@ namespace Ezoic.Ads.iOS
             ezoic_unity_set_app_content(language, genre);
         }
 
+        internal static void SetContentUrl(string url)
+        {
+            EnsureCallbacksRegistered();
+            ezoic_unity_set_content_url(url);
+        }
+
         internal static void TrackPageview()
         {
             EnsureCallbacksRegistered();
@@ -555,6 +561,9 @@ namespace Ezoic.Ads.iOS
 
         [DllImport("__Internal", EntryPoint = "ezoic_unity_set_app_content")]
         private static extern void ezoic_unity_set_app_content([MarshalAs(UnmanagedType.LPUTF8Str)] string language, [MarshalAs(UnmanagedType.LPUTF8Str)] string genre);
+
+        [DllImport("__Internal", EntryPoint = "ezoic_unity_set_content_url")]
+        private static extern void ezoic_unity_set_content_url([MarshalAs(UnmanagedType.LPUTF8Str)] string url);
 
         [DllImport("__Internal", EntryPoint = "ezoic_unity_track_pageview")]
         private static extern void ezoic_unity_track_pageview();
