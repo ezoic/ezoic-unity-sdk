@@ -59,8 +59,8 @@ For an embedded Unity player, mark the game iframe on the publisher parent:
         title="Tap game" allow="autoplay; fullscreen"></iframe>
 ```
 
-The parent needs the CMP, standalone setup, and Game SDK; the Unity player's
-bridge loads the child Game SDK if needed. The `data-ez-game` marker is required
+The parent needs the CMP and standalone setup. The Unity player's bridge loads
+the Game SDK inside the game iframe if needed. The `data-ez-game` marker is required
 for the Game SDK parent/child handshake. Follow the publisher setup for permitted
 origins and iframe restrictions. For a top-level player, put the host scripts in
 your WebGL HTML template.
