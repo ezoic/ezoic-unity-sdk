@@ -55,6 +55,12 @@ jobs:
           -p:UnityManagedPath=$HOME/unity-managed
           -warnaserror
 
+      - name: Compile (WebGL define set)
+        run: >-
+          dotnet build tools~/compile/Ezoic.Ads.WebGL.csproj
+          -p:UnityManagedPath=$HOME/unity-managed
+          -warnaserror
+
       - name: Compile (Editor / no-platform define set)
         run: >-
           dotnet build tools~/compile/Ezoic.Ads.Editor.csproj
@@ -93,6 +99,17 @@ jobs:
 
       - name: Run unit tests
         run: dotnet test "tools~/tests~/Ezoic.Unity.Tests.csproj"
+
+      - name: Test WebGL sample lifecycle
+        run: dotnet run --project tools~/webgl-sample-tests~/SampleTests.csproj
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Test WebGL JavaScript bridge
+        run: node --test tools~/webgl-jslib~/*.test.cjs
 
   # Verify every JNI class/method name the Android bridges use exists in the published AARs.
   # From native 1.24.0 the consent types (ConsentOutcome, ConsentOutcomeListener,

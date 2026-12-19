@@ -573,6 +573,61 @@ namespace Ezoic.Ads
                 Debug.LogException(e);
             }
         }
+#elif UNITY_WEBGL && !UNITY_EDITOR
+        private static readonly WebGL.WebGLBannerSlot WebSlot = new WebGL.WebGLBannerSlot();
+        private readonly WebGL.WebGLBannerState _web;
+        private readonly bool _validSize;
+        private readonly int _width;
+        private readonly int _height;
+        private bool _destroyed;
+
+        public EzoicBannerAd(int adUnitId, BannerPosition position, string size = null)
+        {
+            EzoicMainThreadDispatcher.Init();
+            _validSize = WebGL.GameSdkResult.ParseBannerSize(size, out _width, out _height);
+            _web = new WebGL.WebGLBannerState(WebSlot,
+                done => WebGL.WebGLBridge.ShowBanner(_width, _height, WebGL.GameSdkResult.BannerAnchor(position), done),
+                WebGL.WebGLBridge.HideBanner,
+                () =>
+                {
+                    try { RaiseLoaded(); }
+                    finally { if (!_destroyed) RaiseSizeChanged(_width, _height); }
+                },
+                error =>
+                {
+                    try { RaiseLoadFailed(error); }
+                    finally { if (!_destroyed && CollapseOnNoFill && error == "unfilled") RaiseSizeChanged(0, 0); }
+                },
+                error => Debug.LogWarning("Ezoic WebGL banner cleanup: " + error));
+        }
+
+        public void Load()
+        {
+            if (_destroyed) return;
+            if (!EzoicAds.IsInitialized || !_validSize)
+            {
+                EzoicMainThreadDispatcher.Enqueue(() =>
+                {
+                    if (!_destroyed) RaiseLoadFailed(_validSize ? "not initialized" : "invalid size");
+                });
+                return;
+            }
+            _web.Load();
+        }
+        public void Show()
+        {
+            if (_destroyed) return;
+            if (!EzoicAds.IsInitialized || !_validSize) { Load(); return; }
+            _web.Show();
+        }
+        public void Hide() { if (!_destroyed) _web.Hide(); }
+        public void Destroy()
+        {
+            if (_destroyed) return;
+            _destroyed = true;
+            _web.Destroy();
+        }
+        private void ApplyCollapseOnNoFill(bool value) { }
 #else
         private bool _warned;
 

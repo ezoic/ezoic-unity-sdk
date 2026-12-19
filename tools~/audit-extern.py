@@ -281,6 +281,31 @@ def audit_package(label, package_root, repo_root):
     return swift, problems
 
 
+def audit_webgl(repo_root):
+    """Match browser imports to jslib exports independently of the iOS ABI."""
+    def parse_js_exports(text, source_name):
+        exports = {}
+        for match in re.finditer(r"\b(EzoicWebGL_\w+)\s*:\s*function\s*\(([^)]*)\)", strip_comments(text)):
+            name = match.group(1)
+            if name in exports:
+                raise ValueError("%s: duplicate WebGL export %s" % (source_name, name))
+            exports[name] = count_top_level_params(match.group(2))
+        return exports
+
+    js = collect(os.path.join(repo_root, "Runtime", "Plugins", "WebGL"), ".jslib", parse_js_exports)
+    cs = collect(os.path.join(repo_root, "Runtime", "WebGL"), ".cs", parse_cs_externs)
+    if not js or not cs:
+        return ["WebGL bridge imports or exports are missing"]
+    problems = []
+    for name in sorted(set(js) | set(cs)):
+        if js.get(name) != cs.get(name):
+            problems.append("%s: WebGL signature differs (JS %s, C# %s)" % (name, js.get(name), cs.get(name)))
+        else:
+            print("  OK    %s (%d args)" % (name, js[name]))
+    print("WebGL ABI: %d exports checked" % len(js))
+    return problems
+
+
 def main():
     script_dir = os.path.dirname(os.path.abspath(__file__))
     repo_root = os.path.normpath(os.path.join(script_dir, ".."))
@@ -301,6 +326,8 @@ def main():
                 problems.append("%s: exported by both %s and %s" % (name, owner[name], label))
             else:
                 owner[name] = label
+
+    problems.extend(audit_webgl(repo_root))
 
     if problems:
         print("EXTERN AUDIT FAILED: %d issue(s):" % len(problems))

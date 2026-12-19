@@ -19,6 +19,45 @@ namespace Ezoic.Ads
         internal const string UnsupportedMessage =
             "Ezoic Ads: the current platform is not supported (Android and iOS only). Calls are no-ops.";
 
+        /// <summary>The Web Game SDK environment, or null before initialization and off WebGL.</summary>
+        public static string WebEnvironment
+        {
+            get
+            {
+#if UNITY_WEBGL && !UNITY_EDITOR
+                return WebGL.WebGLBridge.Environment;
+#else
+                return null;
+#endif
+            }
+        }
+
+        /// <summary>Signals active gameplay to the Web Game SDK. No-op on other platforms.</summary>
+        public static void GameplayStart()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            WebGL.WebGLBridge.Gameplay(true);
+#endif
+        }
+
+        /// <summary>Signals paused gameplay to the Web Game SDK. No-op on other platforms.</summary>
+        public static void GameplayStop()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            WebGL.WebGLBridge.Gameplay(false);
+#endif
+        }
+
+        /// <summary>Checks the browser ad blocker. Reports false on other platforms or on failure.</summary>
+        public static void CheckAdBlock(Action<bool> onResult)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            WebGL.WebGLBridge.CheckAdBlock(onResult);
+#else
+            onResult?.Invoke(false);
+#endif
+        }
+
         private const string EmptyDomainMessage = "Ezoic Ads: domain must not be empty.";
 
         /// <summary>
@@ -719,6 +758,57 @@ namespace Ezoic.Ads
                 }
             }
         }
+#elif UNITY_WEBGL && !UNITY_EDITOR
+        private static bool _initialized;
+        private static bool _webWarning;
+        public static bool IsInitialized => _initialized;
+        public static bool? IsConsentRequired => null;
+        public static bool? IsPrivacyOptionsRequired => null;
+        public static bool IsBuiltInCmpIncluded => false;
+        public static string Version => string.Empty;
+
+        public static void Initialize(EzoicConfiguration configuration, Action<bool, string> onComplete = null)
+        {
+            EzoicMainThreadDispatcher.Init();
+            if (string.IsNullOrEmpty(configuration?.Domain))
+            {
+                EzoicMainThreadDispatcher.Enqueue(() => onComplete?.Invoke(false, EmptyDomainMessage));
+                return;
+            }
+            if (string.IsNullOrEmpty(configuration.WebSdkUrl) || configuration.WebBreakCooldownSeconds < 0)
+            {
+                EzoicMainThreadDispatcher.Enqueue(() => onComplete?.Invoke(false, "Invalid WebGL configuration"));
+                return;
+            }
+            var testMode = configuration.WebTestMode;
+            WebGL.WebGLBridge.Initialize(configuration, result =>
+            {
+                var success = result.IsValidInitialization(testMode);
+                if (success) _initialized = true;
+                onComplete?.Invoke(success, success ? null : result.FailureCode ?? "internal");
+            });
+        }
+
+        private static void WarnWebOnce()
+        {
+            if (_webWarning) return;
+            _webWarning = true;
+            Debug.Log("Ezoic WebGL: privacy and content settings belong to the host page.");
+        }
+        private static void PresentConsent(bool settings, Action<ConsentResult> onComplete)
+        {
+            EzoicMainThreadDispatcher.Init();
+            WarnWebOnce();
+            EzoicMainThreadDispatcher.Enqueue(() => onComplete?.Invoke(
+                new ConsentResult(ConsentOutcome.NotRequired, ConsentDecision.None, null)));
+        }
+        public static void ResetConsent() => WarnWebOnce();
+        public static void SetAppContent(string language, string genre) => WarnWebOnce();
+        public static void SetContentUrl(string url) => WarnWebOnce();
+        public static void TrackPageview() => WarnWebOnce();
+        public static void SetGDPRConsent(bool applies, string consentString) => WarnWebOnce();
+        public static void SetGPPConsent(string gppString, string sectionIds) => WarnWebOnce();
+        public static void SetSubjectToCOPPA(bool subject) => WarnWebOnce();
 #else
         private static bool _warned;
 

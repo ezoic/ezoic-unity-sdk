@@ -29,5 +29,14 @@ namespace Ezoic.Ads
         /// 0 free). Default <c>null</c>: not sent.
         /// </summary>
         public bool? AppPaid { get; set; }
+
+        /// <summary>Explicit browser simulation mode. Defaults to false (live ads only).</summary>
+        public bool WebTestMode { get; set; }
+
+        /// <summary>Seconds between browser commercial breaks; null uses the host default.</summary>
+        public int? WebBreakCooldownSeconds { get; set; }
+
+        /// <summary>Web Game SDK script URL. Used only by WebGL players.</summary>
+        public string WebSdkUrl { get; set; } = "https://www.ezojs.com/ezoic/gamesdk.js";
     }
 }
