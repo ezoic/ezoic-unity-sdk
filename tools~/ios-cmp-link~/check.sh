@@ -168,8 +168,14 @@ echo "::group::Device archive (no build-folder rpath): the app embeds every fram
 xcode archive 'generic/platform=iOS' -archivePath "$work/Unity-iPhone.xcarchive"
 archived="$work/Unity-iPhone.xcarchive/Products/Applications/Unity-iPhone.app"
 check_embedded "$archived" "$archived/Frameworks/UnityFramework.framework/UnityFramework"
-if otool -l "$archived/Frameworks/UnityFramework.framework/UnityFramework" | grep -q -F "$work"; then
-  echo "::error::the archived UnityFramework has an rpath into the build folder"; exit 1
+# Only the LC_RPATH entries: otool's first line is the binary's own path, which is in the work dir.
+rpaths="$(otool -l "$archived/Frameworks/UnityFramework.framework/UnityFramework" | awk '$1 == "cmd" { rpath = ($2 == "LC_RPATH") } rpath && $1 == "path" { print $2 }')"
+echo "UnityFramework rpaths: $(tr '\n' ' ' <<<"$rpaths")"
+grep -q -x '@executable_path/Frameworks' <<<"$rpaths" || { echo "::error::the archived UnityFramework has no @executable_path/Frameworks rpath"; exit 1; }
+# Anything else absolute (a build folder) would let a framework load on this machine only.
+stray="$(grep -v -e '^@' -e '^/usr/lib/' <<<"$rpaths" || true)"
+if [ -n "$stray" ]; then
+  echo "::error::the archived UnityFramework has an rpath outside the app: $stray"; exit 1
 fi
 echo "::endgroup::"
 echo "LINK CHECK PASS: the CMP and Meta Audience Network are linked exactly when their setting is on, InMobi always, in all four products; the app embeds InMobiSDK and every other framework UnityFramework loads."
