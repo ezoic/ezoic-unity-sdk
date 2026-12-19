@@ -25,7 +25,7 @@ guards in your game code.
 
 | | Android | iOS |
 | --- | --- | --- |
-| Native Ezoic SDK | `com.ezoic.sdk:ezoic-ads-sdk:1.32.0` (brings `com.ezoic.sdk:ezoic-consent-core:1.32.0` and `com.ezoic.sdk:ezoic-cmp-sdk:1.32.0`) | `EzoicAdsSDK` product of the `ezoic-swift-sdk-dist` Swift package, exactly 1.33.1 |
+| Native Ezoic SDK | `com.ezoic.sdk:ezoic-ads-sdk:1.33.1` (brings `com.ezoic.sdk:ezoic-consent-core:1.33.1` and `com.ezoic.sdk:ezoic-cmp-sdk:1.33.1`) | `EzoicAdsSDK` product of the `ezoic-swift-sdk-dist` Swift package, exactly 1.33.1 |
 | Google Mobile Ads (pulled in transitively) | 25.x (`play-services-ads:25.5.0`) | 13.3 or later 13.x |
 | Meta Audience Network (pulled in transitively, [can be left out](#meta-audience-network-gam-sdk-bidding)) | Google's adapter `com.google.ads.mediation:facebook:6.21.0.3` (Meta Audience Network SDK 6.21.0) | Google's adapter 6.21.1.0 (`FBAudienceNetwork` 6.21.1) |
 | InMobi ([GAM SDK Bidding](#inmobi-gam-sdk-bidding), pulled in transitively) | Google's adapter `com.google.ads.mediation:inmobi:11.5.0.1` | Google's adapter 11.5.0.0 (InMobi SDK 11.5.0, a dynamic framework) |
@@ -41,8 +41,8 @@ installs as a Swift package while another plugin installs the `Google-Mobile-Ads
 CocoaPod, the app links two copies of Google Mobile Ads.
 
 The Android and iOS native SDKs can have their own version numbers (1.27.0 used Android 1.26.0
-with iOS 1.27.0). This release uses Android 1.32.0 with iOS 1.33.1: native iOS 1.33 adds InMobi on
-iOS only, because the Android SDK already includes it. Both pins are exact: the iOS Swift package is
+with iOS 1.27.0). This release uses 1.33.1 on both: native 1.33 adds InMobi on iOS only (the Android SDK already
+included it), and Android 1.33.1 has no code change from 1.32.0. Both pins are exact: the iOS Swift package is
 no longer "up to next major", so an iOS build gets the same native release this package was
 tested with, as Android always has.
 
@@ -70,9 +70,9 @@ The `#v1.33.1` suffix pins a released version; omit it to track the default bran
 
 ### 2. Provide the native Android library
 
-The Android ads run on the native `com.ezoic.sdk:ezoic-ads-sdk:1.32.0` library, which is
+The Android ads run on the native `com.ezoic.sdk:ezoic-ads-sdk:1.33.1` library, which is
 published on Maven Central together with the libraries it depends on,
-`com.ezoic.sdk:ezoic-consent-core:1.32.0` and the Ezoic CMP `com.ezoic.sdk:ezoic-cmp-sdk:1.32.0`
+`com.ezoic.sdk:ezoic-consent-core:1.33.1` and the Ezoic CMP `com.ezoic.sdk:ezoic-cmp-sdk:1.33.1`
 (Gradle and EDM4U add them for you). You need to make that dependency available to your Android build
 in **one** of two ways.
 
@@ -88,7 +88,7 @@ Maven Central repository to the generated `Assets/Plugins/Android/mainTemplate.g
 
 ```gradle
 dependencies {
-    implementation 'com.ezoic.sdk:ezoic-ads-sdk:1.32.0'
+    implementation 'com.ezoic.sdk:ezoic-ads-sdk:1.33.1'
 }
 ```
 

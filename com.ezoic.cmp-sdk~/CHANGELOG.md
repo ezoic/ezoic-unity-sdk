@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.33.1] - 2026-12-18
 
 ### Changed
-- Uses native SDK 1.32.0 on Android and 1.33.1 on iOS (there is no Android 1.33). Native pins: `com.ezoic.sdk:ezoic-cmp-sdk:1.32.0` and the `ezoic-swift-sdk-dist` Swift package exactly 1.33.1. No CMP API change. Native 1.33.1 adds InMobi to the ads SDK only: this package's `ezoic-cmp-sdk` and `EzoicCmpSDK` don't include it. Install with `https://github.com/ezoic/ezoic-unity-sdk.git#cmp-sdk/v1.33.1`.
+- Uses native SDK 1.33.1 on Android and iOS. Native pins: `com.ezoic.sdk:ezoic-cmp-sdk:1.33.1` and the `ezoic-swift-sdk-dist` Swift package exactly 1.33.1. No CMP API change. Native 1.33.1 adds InMobi to the ads SDK only: this package's `ezoic-cmp-sdk` and `EzoicCmpSDK` don't include it. Install with `https://github.com/ezoic/ezoic-unity-sdk.git#cmp-sdk/v1.33.1`.
 
 ## [1.29.0] - 2026-12-10
 

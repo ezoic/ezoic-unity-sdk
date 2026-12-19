@@ -13,7 +13,7 @@
 -->
 <dependencies>
   <androidPackages>
-    <androidPackage spec="com.ezoic.sdk:ezoic-cmp-sdk:1.32.0">
+    <androidPackage spec="com.ezoic.sdk:ezoic-cmp-sdk:1.33.1">
       <repositories>
         <repository>https://repo1.maven.org/maven2</repository>
       </repositories>
