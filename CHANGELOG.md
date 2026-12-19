@@ -5,6 +5,17 @@ All notable changes to the Ezoic Ads Unity SDK are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.34.0] - 2026-12-18
+
+### Added
+- WebGL support through the shared browser Game SDK: explicit test/live mode, commercial and rewarded breaks, banners and gameplay signals. Live initialization rejects legacy SDKs that cannot prove the requested mode.
+- Audio pauses on ad start and restores its previous state on the terminal result. Destroyed handles suppress user callbacks and rewards while retaining audio cleanup. A reward requires both successful completion and the earned-reward flag.
+- WebGL Integration sample with opt-in rewards, duplicate-request guards and game-state restoration. WebGL C# compilation, JavaScript bridge tests and lifecycle regression tests run in CI.
+
+### Notes
+- Android and iOS keep native SDK pins at 1.33.1. The standalone CMP remains mobile-only.
+- WebGL Load prepares a handle; Show starts the auction. No impression or click event is inferred from completion. Web consent belongs to the publisher page.
+
 ## [1.33.1] - 2026-12-18
 
 InMobi, `SetContentUrl`, and iOS apps embed the SDK's dynamic frameworks. Uses native SDK 1.33.1 on Android and iOS. This is the first release of this package since 1.29.0, so it brings the native changes of 1.30.0 to 1.33.0 as well. Native 1.33.0 added InMobi on iOS (the Android SDK already included it); 1.33.1 is a packaging fix on iOS and has no code change on Android.

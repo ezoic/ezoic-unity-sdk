@@ -1,8 +1,8 @@
 # Ezoic Ads SDK for Unity
 
 Monetize your Unity game with Ezoic banner, interstitial, and rewarded ads through a
-simple C# API. This package drives the native Ezoic Ads SDK, so your game code stays
-platform-agnostic.
+simple C# API. Android and iOS use the native Ezoic Ads SDK; WebGL uses the
+shared Ezoic Game SDK in the browser.
 
 - **Package name:** `com.ezoic.ads`
 - **Namespace:** `Ezoic.Ads`
@@ -14,12 +14,13 @@ platform-agnostic.
 | --- | --- |
 | Android | Supported (Minimum API Level 24, Target API Level 34+) |
 | iOS | Supported (iOS 15+, Xcode 26.2+) |
+| WebGL | Browser Game SDK bridge (see [WebGL games](#webgl-games)) |
 | Editor / other platforms | API is callable and safe (see [Editor behavior](#editor-and-unsupported-platforms)) |
 
 On Android the API calls the native `com.ezoic.sdk:ezoic-ads-sdk` library; on iOS it calls the
-native `EzoicAdsSDK` library (Swift package). On every other platform the same calls
-compile and run as safe no-ops, so you can develop and play in the editor without any platform
-guards in your game code.
+native `EzoicAdsSDK` library (Swift package). WebGL delegates to `window.EzGameSDK`.
+On the editor and other unsupported platforms, calls compile and report unsupported
+results, so you can develop without platform guards in your game code.
 
 ### Native SDK versions and requirements
 
@@ -53,7 +54,7 @@ tested with, as Android always has.
 In Unity, open **Window → Package Manager → + → Add package from git URL…** and enter:
 
 ```
-https://github.com/ezoic/ezoic-unity-sdk.git#v1.33.1
+https://github.com/ezoic/ezoic-unity-sdk.git#v1.34.0
 ```
 
 Or add it to your project's `Packages/manifest.json` dependencies:
@@ -61,12 +62,12 @@ Or add it to your project's `Packages/manifest.json` dependencies:
 ```json
 {
   "dependencies": {
-    "com.ezoic.ads": "https://github.com/ezoic/ezoic-unity-sdk.git#v1.33.1"
+    "com.ezoic.ads": "https://github.com/ezoic/ezoic-unity-sdk.git#v1.34.0"
   }
 }
 ```
 
-The `#v1.33.1` suffix pins a released version; omit it to track the default branch.
+The `#v1.34.0` suffix pins a released version; omit it to track the default branch.
 
 ### 2. Provide the native Android library
 
@@ -567,6 +568,75 @@ A rewarded ad is single-use and, like an interstitial, is destroyed for you afte
 (or after `OnFailedToShow` when it was never shown). Call `ad.Destroy()` yourself for an ad you
 load and never show.
 
+## WebGL games
+
+WebGL builds use the shared browser Game SDK through a JavaScript plug-in. Android
+and iOS continue using their native SDKs. Import **WebGL Integration** from the
+Package Manager samples for a small game with explicit test mode and reward buttons.
+
+Initialize from the Unity main thread:
+
+```csharp
+EzoicAds.Initialize(new EzoicConfiguration("your-approved-domain.com")
+{
+    WebTestMode = false
+}, (success, error) =>
+{
+    if (!success) Debug.LogWarning(error);
+});
+```
+
+For local development, set `WebTestMode = true`. Test ads are simulations; they do
+not prove live demand or revenue. Initialization rejects an older Game SDK that
+does not report the requested mode. The shared browser SDK keeps its first
+initialization settings, so reload the page when changing modes. After a failed
+initialization, fix the page setup and reload before trying again.
+
+The Unity plug-in loads `https://www.ezojs.com/ezoic/gamesdk.js` when needed. Live
+ads also require the approved publisher page's Ezoic web integration and consent
+scripts. Add these to your WebGL HTML template before starting Unity:
+
+```html
+<script data-cfasync="false" src="https://cmp.gatekeeperconsent.com/min.js"></script>
+<script data-cfasync="false" src="https://the.gatekeeperconsent.com/cmp.min.js"></script>
+<script async src="https://www.ezojs.com/ezoic/sa.min.js"></script>
+<script>
+  window.ezstandalone = window.ezstandalone || {};
+  ezstandalone.cmd = ezstandalone.cmd || [];
+  ezstandalone.cmd.push(function () { ezstandalone.showAds(); });
+</script>
+```
+
+For a game embedded in another page, the publisher host owns those scripts and
+must mark the game iframe with `data-ez-game`. The Unity build loads the Game SDK
+inside that iframe. Keep the publisher's consent controls reachable. The native
+consent, COPPA and app metadata methods do not configure web consent or bidder
+settings; configure those through the publisher's web integration.
+
+WebGL uses the existing interstitial and rewarded classes. `Load` prepares a
+single-use handle after initialization; it does not prefetch an ad. The auction
+starts at `Show`, so `IsLoaded` does not promise fill. Ad unit numbers are not web
+placements. Request rewarded ads only after the player chooses a stated reward.
+Grant that reward only in `OnUserEarnedReward`, never in `OnShown` or
+`OnDismissed`. A closed or unfilled ad must not block the game.
+
+The bridge pauses `AudioListener.pause` when the ad starts and restores its prior
+value after the ad ends. The game owns its gameplay pause: pause on `OnShown`
+and restore the prior state on `OnDismissed` or `OnFailedToShow`. Prevent duplicate
+button actions while a break is pending. A `busy` failure from a second request
+does not mean the first ad has ended. Destroying an ad suppresses its user
+callbacks and rewards; internal audio cleanup remains until the ad ends.
+The bridge does not synthesize impression or click events from completion.
+
+Signal active play with `EzoicAds.GameplayStart()` and pauses or game over with
+`EzoicAds.GameplayStop()`. These signals do not pause Unity for you.
+`EzoicAds.CheckAdBlock(callback)` reports the Game SDK's blocker check.
+
+Web banners use the Game SDK's shared banner slot. Its sizes are maximum boxes,
+and its anchors are top or bottom. No-fill is reported through `OnLoadFailed`.
+Web banner and native banner behavior differ; use the WebGL sample and handle
+failures before reserving space.
+
 ## Samples
 
 The package ships a **Basic Integration** sample: a single `MonoBehaviour` with an
@@ -653,7 +723,7 @@ Each `vX.Y.Z` release also publishes it on its own as the tag `cmp-sdk/vX.Y.Z` (
 `upm/cmp-sdk`), whose root is the package:
 
 ```
-https://github.com/ezoic/ezoic-unity-sdk.git#cmp-sdk/v1.33.1
+https://github.com/ezoic/ezoic-unity-sdk.git#cmp-sdk/v1.34.0
 ```
 
 `EzoicCmp` has the same consent members as `EzoicAds` (`Initialize(domain)`,

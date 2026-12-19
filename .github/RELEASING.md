@@ -19,11 +19,15 @@ Published tags never move, on either name.
    `cmp-removal-android`, `cmp-removal-ios` and `swift-bridge` jobs need them. The Android and
    iOS native SDKs can have their own version numbers (Android 1.22.3 went with iOS 1.23.2;
    1.24.0 to 1.26.0 shared one; 1.27.0 is iOS 1.27.0 with Android 1.26.0; 1.28.0 shares one again); the packages' version
-   `X.Y.Z` follows the newer of the two.
+   `X.Y.Z` normally follows the newer of the two. A Unity-only feature release can use
+   a newer package version while retaining the last validated native pins.
 2. Bump `version` in `package.json` and `com.ezoic.cmp-sdk~/package.json`, the native pins in
    `Editor/EzoicDependencies.xml`, `com.ezoic.cmp-sdk~/Editor/EzoicCmpDependencies.xml` and
    `tools~/swift-typecheck/Package.swift`, the install URLs in both READMEs, and both CHANGELOGs.
-   `python3 tools~/validate-packages.py` must pass.
+   For a Unity-only release, retain native pins and update only package versions,
+   install URLs and changelogs. `python3 tools~/validate-packages.py` must pass.
+   WebGL changes also require an actual Unity WebGL export and browser exercise of
+   the exported sample; managed C# compilation alone does not prove JavaScript linkage.
 3. Merge to `master` with CI green, then push the tag `vX.Y.Z` on the merge commit.
 4. Check the **Release** workflow run: it validates the split tree and pushes `cmp-sdk/vX.Y.Z`.
 
