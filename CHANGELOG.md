@@ -5,6 +5,16 @@ All notable changes to the Ezoic Ads Unity SDK are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.34.1] - 2026-12-18
+
+### Changed
+- Uses native Ezoic SDK 1.33.3 on Android and iOS, pinned exactly. No public API changes.
+- Startup requests retry after 1, 2 and 4 seconds on network failures and server errors (5xx). No retry starts after 35 seconds; a request already running can bring the total wait to about 55 seconds. Blocks and refusals remain final.
+- On iOS, a Prebid startup failure no longer blocks Google ads. Both platforms wait at most 5 seconds for Prebid and use it once ready.
+- If Google Mobile Ads startup takes longer than 35 seconds, initialization reports a failure through the existing C# callback. Initialization can be called again.
+- Includes native 1.33.2 banner and anchor refresh behavior: loaded age (30 seconds by default) plus one continuously visible second. Hidden and background time counts toward age; refresh still requires visibility and foreground activity. Server refresh limits are unchanged.
+- WebGL support from the already tagged 1.34.0 release (#26) is retained unchanged.
+
 ## [1.34.0] - 2026-12-18
 
 ### Added

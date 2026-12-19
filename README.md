@@ -26,7 +26,7 @@ results, so you can develop without platform guards in your game code.
 
 | | Android | iOS |
 | --- | --- | --- |
-| Native Ezoic SDK | `com.ezoic.sdk:ezoic-ads-sdk:1.33.1` (brings `com.ezoic.sdk:ezoic-consent-core:1.33.1` and `com.ezoic.sdk:ezoic-cmp-sdk:1.33.1`) | `EzoicAdsSDK` product of the `ezoic-swift-sdk-dist` Swift package, exactly 1.33.1 |
+| Native Ezoic SDK | `com.ezoic.sdk:ezoic-ads-sdk:1.33.3` (brings `com.ezoic.sdk:ezoic-consent-core:1.33.3` and `com.ezoic.sdk:ezoic-cmp-sdk:1.33.3`) | `EzoicAdsSDK` product of the `ezoic-swift-sdk-dist` Swift package, exactly 1.33.3 |
 | Google Mobile Ads (pulled in transitively) | 25.x (`play-services-ads:25.5.0`) | 13.3 or later 13.x |
 | Meta Audience Network (pulled in transitively, [can be left out](#meta-audience-network-gam-sdk-bidding)) | Google's adapter `com.google.ads.mediation:facebook:6.21.0.3` (Meta Audience Network SDK 6.21.0) | Google's adapter 6.21.1.0 (`FBAudienceNetwork` 6.21.1) |
 | InMobi ([GAM SDK Bidding](#inmobi-gam-sdk-bidding), pulled in transitively) | Google's adapter `com.google.ads.mediation:inmobi:11.5.0.1` | Google's adapter 11.5.0.0 (InMobi SDK 11.5.0, a dynamic framework) |
@@ -42,10 +42,11 @@ installs as a Swift package while another plugin installs the `Google-Mobile-Ads
 CocoaPod, the app links two copies of Google Mobile Ads.
 
 The Android and iOS native SDKs can have their own version numbers (1.27.0 used Android 1.26.0
-with iOS 1.27.0). This release uses 1.33.1 on both: native 1.33 adds InMobi on iOS only (the Android SDK already
-included it), and Android 1.33.1 has no code change from 1.32.0. Both pins are exact: the iOS Swift package is
-no longer "up to next major", so an iOS build gets the same native release this package was
-tested with, as Android always has.
+with iOS 1.27.0). This release uses 1.33.3 on both. Startup requests retry after temporary network
+or server failures, Prebid startup waits at most 5 seconds, and Google Mobile Ads startup fails
+with an error after 35 seconds. On iOS a Prebid startup failure no longer blocks Google ads.
+Banner refresh also includes the native 1.33.2 change: loaded age plus one continuously visible second.
+Both pins are exact, so builds use the native release this package was tested with.
 
 ## Installation
 
@@ -54,7 +55,7 @@ tested with, as Android always has.
 In Unity, open **Window → Package Manager → + → Add package from git URL…** and enter:
 
 ```
-https://github.com/ezoic/ezoic-unity-sdk.git#v1.34.0
+https://github.com/ezoic/ezoic-unity-sdk.git#v1.34.1
 ```
 
 Or add it to your project's `Packages/manifest.json` dependencies:
@@ -62,18 +63,18 @@ Or add it to your project's `Packages/manifest.json` dependencies:
 ```json
 {
   "dependencies": {
-    "com.ezoic.ads": "https://github.com/ezoic/ezoic-unity-sdk.git#v1.34.0"
+    "com.ezoic.ads": "https://github.com/ezoic/ezoic-unity-sdk.git#v1.34.1"
   }
 }
 ```
 
-The `#v1.34.0` suffix pins a released version; omit it to track the default branch.
+The `#v1.34.1` suffix pins a released version; omit it to track the default branch.
 
 ### 2. Provide the native Android library
 
-The Android ads run on the native `com.ezoic.sdk:ezoic-ads-sdk:1.33.1` library, which is
+The Android ads run on the native `com.ezoic.sdk:ezoic-ads-sdk:1.33.3` library, which is
 published on Maven Central together with the libraries it depends on,
-`com.ezoic.sdk:ezoic-consent-core:1.33.1` and the Ezoic CMP `com.ezoic.sdk:ezoic-cmp-sdk:1.33.1`
+`com.ezoic.sdk:ezoic-consent-core:1.33.3` and the Ezoic CMP `com.ezoic.sdk:ezoic-cmp-sdk:1.33.3`
 (Gradle and EDM4U add them for you). You need to make that dependency available to your Android build
 in **one** of two ways.
 
@@ -89,7 +90,7 @@ Maven Central repository to the generated `Assets/Plugins/Android/mainTemplate.g
 
 ```gradle
 dependencies {
-    implementation 'com.ezoic.sdk:ezoic-ads-sdk:1.33.1'
+    implementation 'com.ezoic.sdk:ezoic-ads-sdk:1.33.3'
 }
 ```
 
@@ -138,7 +139,7 @@ Make sure **Swift Package Manager Integration** is on in the iOS Resolver settin
 (**Edit → Project Settings → External Dependency Manager → iOS Resolver** for Unity's EDM,
 **Assets → External Dependency Manager → iOS Resolver → Settings** for EDM4U, where it is on by
 default). This package's `Editor/EzoicDependencies.xml` then makes the iOS Resolver add the
-`https://github.com/ezoic/ezoic-swift-sdk-dist.git` package (exactly version 1.33.1) to the
+`https://github.com/ezoic/ezoic-swift-sdk-dist.git` package (exactly version 1.33.3) to the
 generated Xcode project and link its `EzoicAdsSDK` product (the ads SDK with the
 Ezoic CMP and Meta Audience Network) to `UnityFramework`. With **Include Ezoic CMP** or
 **Include Meta Audience Network** off, this package then switches that product to the one
@@ -155,7 +156,7 @@ when you open or build the project. No further action needed.
 If you do not use EDM, build the Xcode project from Unity, open `Unity-iPhone.xcodeproj`, and
 choose **File → Add Package Dependencies…**. Enter
 `https://github.com/ezoic/ezoic-swift-sdk-dist.git`, set **Dependency Rule** to
-**Exact Version** `1.33.1`, click **Add Package**, and add **one** ads product to the
+**Exact Version** `1.33.3`, click **Add Package**, and add **one** ads product to the
 `UnityFramework` target:
 
 | Product | Ezoic CMP | Meta Audience Network |
@@ -487,8 +488,12 @@ Level 35+), and on iOS it is pinned to the safe area.
 arrives stays hidden. While the US privacy notice card is on screen the SDK hides a banner that
 would cover it, and `Show()` does not override that.
 
-With native SDK 1.21.0 and later, banners refresh automatically every 30 seconds, or at the
-interval Ezoic sets for the ad unit; there is nothing to configure.
+Banners refresh after the loaded creative reaches 30 seconds of age (or the interval Ezoic
+sets for the ad unit) and the banner has been continuously visible for one second. Hidden,
+detached and background time counts toward age, but refresh requires a visible banner, the
+app in the foreground and no load already pending. Each new creative resets age and visibility;
+a failed replacement keeps the old creative and a full interval between attempts. Server
+refresh-off settings and count limits still apply. There is nothing to configure.
 
 Always call `banner.Destroy()` when you are done with a banner; skipping it leaks the native
 ad object, since the managed and native peers hold a cross-heap reference cycle that neither
@@ -723,7 +728,7 @@ Each `vX.Y.Z` release also publishes it on its own as the tag `cmp-sdk/vX.Y.Z` (
 `upm/cmp-sdk`), whose root is the package:
 
 ```
-https://github.com/ezoic/ezoic-unity-sdk.git#cmp-sdk/v1.34.0
+https://github.com/ezoic/ezoic-unity-sdk.git#cmp-sdk/v1.34.1
 ```
 
 `EzoicCmp` has the same consent members as `EzoicAds` (`Initialize(domain)`,
