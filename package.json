@@ -1,8 +1,8 @@
 {
   "name": "com.ezoic.ads",
-  "version": "1.33.1",
+  "version": "1.34.0",
   "displayName": "Ezoic Ads",
-  "description": "Ezoic Ads SDK for Unity. Monetize your Android and iOS game with Ezoic banner, interstitial, and rewarded ads through a simple C# API. Requires the External Dependency Manager (EDM / EDM4U) to resolve the native Android library and iOS Swift package, or a manual Gradle dependency / Xcode Swift package (see the README). Android: Minimum API Level 24, Target API Level 34+, Google Mobile Ads 25.x. iOS: iOS 15+, Xcode 26.2+, Google Mobile Ads 13.3+.",
+  "description": "Ezoic Ads SDK for Unity. Monetize your Android, iOS and WebGL game with Ezoic banner, interstitial, and rewarded ads through a simple C# API. Requires the External Dependency Manager (EDM / EDM4U) to resolve the native Android library and iOS Swift package, or a manual Gradle dependency / Xcode Swift package (see the README). Android: Minimum API Level 24, Target API Level 34+, Google Mobile Ads 25.x. iOS: iOS 15+, Xcode 26.2+, Google Mobile Ads 13.3+.",
   "unity": "2021.3",
   "license": "SEE LICENSE IN LICENSE",
   "keywords": [
@@ -14,7 +14,8 @@
     "interstitial",
     "rewarded",
     "android",
-    "ios"
+    "ios",
+    "webgl"
   ],
   "author": {
     "name": "Ezoic",
@@ -25,6 +26,11 @@
       "displayName": "Basic Integration",
       "description": "One MonoBehaviour with an IMGUI control panel that initializes the SDK and loads, shows, hides, and destroys banner, interstitial, and rewarded ads while logging every ad event.",
       "path": "Samples~/BasicIntegration"
+    },
+    {
+      "displayName": "WebGL Integration",
+      "description": "Small browser game with explicit test mode, opt-in rewards and ad lifecycle recovery.",
+      "path": "Samples~/WebGLIntegration"
     }
   ]
 }

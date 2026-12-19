@@ -31,6 +31,12 @@ namespace Ezoic.Ads
         /// <summary>Raised when the ad is clicked.</summary>
         public event Action OnClicked;
 
+        /// <summary>Browser break position: midgame (default) or preroll. Ignored on mobile.</summary>
+        public string WebBreakPosition { get; set; } = "midgame";
+
+        /// <summary>Browser ad format: auto (default), display, or video. Ignored on mobile.</summary>
+        public string WebBreakFormat { get; set; } = "auto";
+
         internal void RaiseShown() => OnShown?.Invoke();
 
         internal void RaiseFailedToShow(string error) => OnFailedToShow?.Invoke(error);
@@ -374,6 +380,56 @@ namespace Ezoic.Ads
             {
                 Debug.LogException(e);
             }
+        }
+#elif UNITY_WEBGL && !UNITY_EDITOR
+        private bool _destroyed;
+        private bool _loaded = true;
+        private bool _showing;
+        private int _request;
+        internal EzoicInterstitialAd() { }
+
+        public static void Load(int adUnitId, Action<EzoicInterstitialAd> onLoaded, Action<string> onFailed)
+        {
+            EzoicMainThreadDispatcher.Init();
+            EzoicMainThreadDispatcher.Enqueue(() =>
+            {
+                if (EzoicAds.IsInitialized) onLoaded?.Invoke(new EzoicInterstitialAd());
+                else onFailed?.Invoke("not initialized");
+            });
+        }
+
+        public bool IsLoaded => _loaded && !_destroyed;
+        public void Show()
+        {
+            if (_destroyed) return;
+            if (_showing) { RaiseFailedToShow("busy"); return; }
+            if (!_loaded) { RaiseFailedToShow("not loaded"); return; }
+            _loaded = false;
+            _showing = true;
+            _request = WebGL.WebGLBridge.Commercial(WebBreakPosition ?? "midgame", WebBreakFormat ?? "auto",
+                () => { if (!_destroyed) RaiseShown(); },
+                result =>
+                {
+                    _showing = false;
+                    if (_destroyed) return;
+                    try
+                    {
+                        if (!result.success) RaiseFailedToShow(result.FailureCode);
+                        else
+                        {
+                            RaiseDismissed();
+                        }
+                    }
+                    finally { Destroy(); }
+                });
+        }
+
+        public void Destroy()
+        {
+            if (_destroyed) return;
+            _destroyed = true;
+            _loaded = false;
+            WebGL.WebGLBridge.Cancel(_request);
         }
 #else
         private static bool _warned;

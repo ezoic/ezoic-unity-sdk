@@ -39,7 +39,7 @@ with the package at the root. In Unity, open
 **Window → Package Manager → + → Add package from git URL…** and enter:
 
 ```
-https://github.com/ezoic/ezoic-unity-sdk.git#cmp-sdk/v1.33.1
+https://github.com/ezoic/ezoic-unity-sdk.git#cmp-sdk/v1.34.0
 ```
 
 Or add it to `Packages/manifest.json`:
@@ -47,14 +47,14 @@ Or add it to `Packages/manifest.json`:
 ```json
 {
   "dependencies": {
-    "com.ezoic.cmp-sdk": "https://github.com/ezoic/ezoic-unity-sdk.git#cmp-sdk/v1.33.1"
+    "com.ezoic.cmp-sdk": "https://github.com/ezoic/ezoic-unity-sdk.git#cmp-sdk/v1.34.0"
   }
 }
 ```
 
-The `#cmp-sdk/v1.33.1` suffix pins a released version; `#upm/cmp-sdk` tracks the latest release.
+The `#cmp-sdk/v1.34.0` suffix pins a released version; `#upm/cmp-sdk` tracks the latest release.
 An alternative that installs straight from the `vX.Y.Z` tag,
-`https://github.com/ezoic/ezoic-unity-sdk.git?path=/com.ezoic.cmp-sdk~#v1.33.1`, requires
+`https://github.com/ezoic/ezoic-unity-sdk.git?path=/com.ezoic.cmp-sdk~#v1.34.0`, requires
 Unity to accept the `~` path (Unity normally skips folders ending in `~`); prefer the tag
 above.
 

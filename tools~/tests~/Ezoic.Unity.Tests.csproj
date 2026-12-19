@@ -22,6 +22,10 @@
 
   <ItemGroup>
     <!-- com.ezoic.ads -->
+    <Compile Include="../../Runtime/WebGL/GameSdkResult.cs" Link="Ads/WebGL/GameSdkResult.cs" />
+    <Compile Include="../../Runtime/WebGL/WebGLRequests.cs" Link="Ads/WebGL/WebGLRequests.cs" />
+    <Compile Include="../../Runtime/WebGL/WebGLBannerState.cs" Link="Ads/WebGL/WebGLBannerState.cs" />
+    <Compile Include="../../Runtime/BannerPosition.cs" Link="Ads/BannerPosition.cs" />
     <Compile Include="../../Runtime/ConsentResult.cs" Link="Ads/ConsentResult.cs" />
     <Compile Include="../../Runtime/Android/JniNames.cs" Link="Ads/JniNames.cs" />
     <Compile Include="../../Runtime/Android/ConsentOutcomeMapping.cs" Link="Ads/ConsentOutcomeMapping.cs" />
