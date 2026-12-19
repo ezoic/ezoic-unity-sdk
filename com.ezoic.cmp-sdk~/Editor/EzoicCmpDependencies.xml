@@ -20,7 +20,7 @@
     </androidPackage>
   </androidPackages>
   <!-- Exact version, like the Android pin and com.ezoic.ads' manifest (EDM merges the two). -->
-  <remoteSwiftPackage url="https://github.com/ezoic/ezoic-swift-sdk-dist.git" version="1.33.0">
+  <remoteSwiftPackage url="https://github.com/ezoic/ezoic-swift-sdk-dist.git" version="1.33.1">
     <swiftPackage name="EzoicCmpSDK" />
   </remoteSwiftPackage>
 </dependencies>

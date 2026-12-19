@@ -5,9 +5,9 @@ All notable changes to the Ezoic Ads Unity SDK are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.33.0] - 2026-12-18
+## [1.33.1] - 2026-12-18
 
-InMobi, `SetContentUrl`, and iOS apps embed the SDK's dynamic frameworks. Uses native SDK 1.32.0 on Android and 1.33.0 on iOS (there is no Android 1.33.0: native 1.33.0 adds InMobi on iOS, and the Android SDK already includes it).
+InMobi, `SetContentUrl`, and iOS apps embed the SDK's dynamic frameworks. Uses native SDK 1.32.0 on Android and 1.33.1 on iOS (native iOS 1.33.0 added InMobi and 1.33.1 is a packaging fix of it; there is no Android 1.33: the Android SDK already includes InMobi).
 
 ### Added
 - **InMobi bids in Ezoic's Google Ad Manager auctions** (GAM SDK Bidding) through Google's InMobi mediation adapter: on iOS adapter 11.5.0.0 (InMobi SDK 11.5.0), new in native 1.33.0 and part of every ads product (`EzoicAdsSDK`, `…WithoutCMP`, `…NoMeta`); on Android `com.google.ads.mediation:inmobi:11.5.0.1`, which `ezoic-ads-sdk` already depends on. No app code, account or placement IDs; its wins report as Google Ad Manager impressions. See "InMobi (GAM SDK Bidding)" in the README.
@@ -15,7 +15,7 @@ InMobi, `SetContentUrl`, and iOS apps embed the SDK's dynamic frameworks. Uses n
 - `EzoicAds.SetContentUrl(string url)`: the web page that matches the current screen, sent as the content URL of Google Ad Manager requests until the next call. `null` or blank goes back to your site, `https://<domain>/`. An absolute http(s) URL of at most 512 characters; anything else is dropped with a native warning. Can be called before `Initialize`. Android and iOS.
 
 ### Changed
-- Native pins: `com.ezoic.sdk:ezoic-ads-sdk:1.32.0` and the `ezoic-swift-sdk-dist` Swift package exactly 1.33.0. If you add the Swift package in Xcode yourself, choose **Exact Version** 1.33.0.
+- Native pins: `com.ezoic.sdk:ezoic-ads-sdk:1.32.0` and the `ezoic-swift-sdk-dist` Swift package exactly 1.33.1. If you add the Swift package in Xcode yourself, choose **Exact Version** 1.33.1.
 - iOS requires Google Mobile Ads 13.3 or later (was 13.0), which Google's InMobi adapter needs. Another plugin that pins Google Mobile Ads iOS must allow 13.3.
 - **Google Ad Manager requests carry a content URL and a publisher-provided ID (PPID)** (native 1.30.0). The content URL is your site, `https://<domain>/`, unless you call `SetContentUrl`. The PPID is an MD5 of the SDK's per-install random ID and your domain ID, never the advertising ID; it is not sent under COPPA, after a US opt-out, when ads are non-personalized, or while consent doesn't allow the SDK to store its ID. From native 1.32.0 it is also withheld when consent can't be read (a US GPP section whose opt-out can't be decoded, or a TC string without its GDPR data).
 - **Empty banners ask again** (native 1.32.0): a banner whose request ends with no ad retries up to 3 times while it is on screen, instead of staying empty until the screen is left.

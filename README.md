@@ -25,7 +25,7 @@ guards in your game code.
 
 | | Android | iOS |
 | --- | --- | --- |
-| Native Ezoic SDK | `com.ezoic.sdk:ezoic-ads-sdk:1.32.0` (brings `com.ezoic.sdk:ezoic-consent-core:1.32.0` and `com.ezoic.sdk:ezoic-cmp-sdk:1.32.0`) | `EzoicAdsSDK` product of the `ezoic-swift-sdk-dist` Swift package, exactly 1.33.0 |
+| Native Ezoic SDK | `com.ezoic.sdk:ezoic-ads-sdk:1.32.0` (brings `com.ezoic.sdk:ezoic-consent-core:1.32.0` and `com.ezoic.sdk:ezoic-cmp-sdk:1.32.0`) | `EzoicAdsSDK` product of the `ezoic-swift-sdk-dist` Swift package, exactly 1.33.1 |
 | Google Mobile Ads (pulled in transitively) | 25.x (`play-services-ads:25.5.0`) | 13.3 or later 13.x |
 | Meta Audience Network (pulled in transitively, [can be left out](#meta-audience-network-gam-sdk-bidding)) | Google's adapter `com.google.ads.mediation:facebook:6.21.0.3` (Meta Audience Network SDK 6.21.0) | Google's adapter 6.21.1.0 (`FBAudienceNetwork` 6.21.1) |
 | InMobi ([GAM SDK Bidding](#inmobi-gam-sdk-bidding), pulled in transitively) | Google's adapter `com.google.ads.mediation:inmobi:11.5.0.1` | Google's adapter 11.5.0.0 (InMobi SDK 11.5.0, a dynamic framework) |
@@ -41,7 +41,7 @@ installs as a Swift package while another plugin installs the `Google-Mobile-Ads
 CocoaPod, the app links two copies of Google Mobile Ads.
 
 The Android and iOS native SDKs can have their own version numbers (1.27.0 used Android 1.26.0
-with iOS 1.27.0). This release uses Android 1.32.0 with iOS 1.33.0: native 1.33.0 adds InMobi on
+with iOS 1.27.0). This release uses Android 1.32.0 with iOS 1.33.1: native iOS 1.33 adds InMobi on
 iOS only, because the Android SDK already includes it. Both pins are exact: the iOS Swift package is
 no longer "up to next major", so an iOS build gets the same native release this package was
 tested with, as Android always has.
@@ -53,7 +53,7 @@ tested with, as Android always has.
 In Unity, open **Window → Package Manager → + → Add package from git URL…** and enter:
 
 ```
-https://github.com/ezoic/ezoic-unity-sdk.git#v1.33.0
+https://github.com/ezoic/ezoic-unity-sdk.git#v1.33.1
 ```
 
 Or add it to your project's `Packages/manifest.json` dependencies:
@@ -61,12 +61,12 @@ Or add it to your project's `Packages/manifest.json` dependencies:
 ```json
 {
   "dependencies": {
-    "com.ezoic.ads": "https://github.com/ezoic/ezoic-unity-sdk.git#v1.33.0"
+    "com.ezoic.ads": "https://github.com/ezoic/ezoic-unity-sdk.git#v1.33.1"
   }
 }
 ```
 
-The `#v1.33.0` suffix pins a released version; omit it to track the default branch.
+The `#v1.33.1` suffix pins a released version; omit it to track the default branch.
 
 ### 2. Provide the native Android library
 
@@ -137,7 +137,7 @@ Make sure **Swift Package Manager Integration** is on in the iOS Resolver settin
 (**Edit → Project Settings → External Dependency Manager → iOS Resolver** for Unity's EDM,
 **Assets → External Dependency Manager → iOS Resolver → Settings** for EDM4U, where it is on by
 default). This package's `Editor/EzoicDependencies.xml` then makes the iOS Resolver add the
-`https://github.com/ezoic/ezoic-swift-sdk-dist.git` package (exactly version 1.33.0) to the
+`https://github.com/ezoic/ezoic-swift-sdk-dist.git` package (exactly version 1.33.1) to the
 generated Xcode project and link its `EzoicAdsSDK` product (the ads SDK with the
 Ezoic CMP and Meta Audience Network) to `UnityFramework`. With **Include Ezoic CMP** or
 **Include Meta Audience Network** off, this package then switches that product to the one
@@ -154,7 +154,7 @@ when you open or build the project. No further action needed.
 If you do not use EDM, build the Xcode project from Unity, open `Unity-iPhone.xcodeproj`, and
 choose **File → Add Package Dependencies…**. Enter
 `https://github.com/ezoic/ezoic-swift-sdk-dist.git`, set **Dependency Rule** to
-**Exact Version** `1.33.0`, click **Add Package**, and add **one** ads product to the
+**Exact Version** `1.33.1`, click **Add Package**, and add **one** ads product to the
 `UnityFramework` target:
 
 | Product | Ezoic CMP | Meta Audience Network |
@@ -194,7 +194,7 @@ ID, `NSUserTrackingUsageDescription` and the SKAdNetwork IDs; see
 Google's: Apple reads these only from the app's `Info.plist`, and buyers whose ID is missing
 (Amazon, InMobi, Meta, Magnite, PubMatic and other non-Google buyers) can't use SKAdNetwork
 attribution. From 1.29.0 that includes Meta's `v9wttpbfk9.skadnetwork` and
-`n38lu8286q.skadnetwork` (unless you leave Meta out), and from 1.33.0 InMobi's
+`n38lu8286q.skadnetwork` (unless you leave Meta out), and from 1.33.1 InMobi's
 `wzmmz9fp6w.skadnetwork`. Unity writes a new `Info.plist` when it
 replaces the Xcode project, so re-apply these after each such build (for example from a `[PostProcessBuild]` editor script).
 
@@ -263,7 +263,7 @@ What to know:
 
 ## InMobi (GAM SDK Bidding)
 
-From 1.33.0 InMobi bids for your banner, interstitial and rewarded inventory in Ezoic's Google
+From 1.33.1 InMobi bids for your banner, interstitial and rewarded inventory in Ezoic's Google
 Ad Manager auctions (GAM SDK Bidding) on both platforms, through Google's InMobi mediation
 adapter. Its wins report as Google Ad Manager impressions. There is nothing to configure or
 initialize in your game, and no InMobi account or placement IDs: Ezoic maps InMobi's placements
@@ -653,7 +653,7 @@ Each `vX.Y.Z` release also publishes it on its own as the tag `cmp-sdk/vX.Y.Z` (
 `upm/cmp-sdk`), whose root is the package:
 
 ```
-https://github.com/ezoic/ezoic-unity-sdk.git#cmp-sdk/v1.33.0
+https://github.com/ezoic/ezoic-unity-sdk.git#cmp-sdk/v1.33.1
 ```
 
 `EzoicCmp` has the same consent members as `EzoicAds` (`Initialize(domain)`,
