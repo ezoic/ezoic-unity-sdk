@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.35.0] - 2026-12-23
 
-Uses native Ezoic SDK 1.35.0 on Android and iOS, pinned exactly (was 1.33.3), so it brings the changes of native 1.34.0 and 1.35.0. This package's own 1.34.0 and 1.34.1 releases did not contain native 1.34.0: they used native 1.33.1 and 1.33.3.
+Uses native Ezoic SDK 1.35.0 on Android and 1.35.1 on iOS, pinned exactly (was 1.33.3), so it brings the changes of native 1.34.0 and 1.35.0. This package's own 1.34.0 and 1.34.1 releases did not contain native 1.34.0: they used native 1.33.1 and 1.33.3.
 
 ### Added
 - `EzoicBannerAd.LazyLoadEnabled`, `false` by default. Native 1.34.0 can hold a banner's request until the banner is on screen, and does so by default. This package turns that off, so a banner loaded while hidden and shown later still loads as before. Set it to `true` before `Load()` to wait for the banner to be visible.
@@ -25,9 +25,6 @@ Uses native Ezoic SDK 1.35.0 on Android and iOS, pinned exactly (was 1.33.3), so
 - iOS: the container around a banner no longer shrinks to the size of the last ad. The native SDK measures it to choose the sizes of the next refresh.
 - iOS: an adaptive banner is chosen for the width of the safe area, not the full screen.
 - iOS: `Show()` on a banner that was hidden and then collapsed is no longer ignored.
-
-### Known issues
-- iOS (native 1.35.0): after a smaller ad fills, later refreshes of that banner are limited to that ad's size. Set `AutomaticSizesEnabled = false` to keep a banner at one size.
 
 ## [1.34.1] - 2026-12-18
 

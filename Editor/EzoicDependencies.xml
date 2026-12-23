@@ -33,7 +33,7 @@
   <!-- Exact version (no upToNextMajor), like the Android pin: iOS gets the native release this
        package was built and tested against. replacesPod: skip a trunk EzoicAdsSDK pod some
        other manifest might still declare. -->
-  <remoteSwiftPackage url="https://github.com/ezoic/ezoic-swift-sdk-dist.git" version="1.35.0">
+  <remoteSwiftPackage url="https://github.com/ezoic/ezoic-swift-sdk-dist.git" version="1.35.1">
     <swiftPackage name="EzoicAdsSDK" replacesPod="EzoicAdsSDK" />
   </remoteSwiftPackage>
 </dependencies>
