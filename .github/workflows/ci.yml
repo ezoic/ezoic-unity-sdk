@@ -100,6 +100,13 @@ jobs:
       - name: Run unit tests
         run: dotnet test "tools~/tests~/Ezoic.Unity.Tests.csproj"
 
+      - name: Test the banner's Android and iOS device paths against fake native banners
+        run: |
+          set -euo pipefail
+          for platform in Android Ios; do
+            dotnet test "tools~/banner-tests~/${platform}BannerTests.csproj"
+          done
+
       - name: Test WebGL sample lifecycle
         run: dotnet run --project tools~/webgl-sample-tests~/SampleTests.csproj
 

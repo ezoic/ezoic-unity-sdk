@@ -5,6 +5,27 @@ All notable changes to the Ezoic Ads Unity SDK are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.35.0] - 2026-12-23
+
+Uses native Ezoic SDK 1.35.0 on Android and iOS, pinned exactly (was 1.33.3), so it brings the changes of native 1.34.0 and 1.35.0. This package's own 1.34.0 and 1.34.1 releases did not contain native 1.34.0: they used native 1.33.1 and 1.33.3.
+
+### Added
+- `EzoicBannerAd.LazyLoadEnabled`, `false` by default. Native 1.34.0 can hold a banner's request until the banner is on screen, and does so by default. This package turns that off, so a banner loaded while hidden and shown later still loads as before. Set it to `true` before `Load()` to wait for the banner to be visible.
+- `EzoicBannerAd.AutomaticSizesEnabled`, `true` by default. See the size change below. Neither property has an effect on WebGL.
+
+### Changed
+- **Smaller banner sizes can fill.** A banner with a size, or an adaptive one, now also accepts smaller standard sizes that fit inside it (a 300x250 banner can show 300x100, 300x50 and so on), and `OnSizeChanged` reports the size that filled. Set `AutomaticSizesEnabled = false` before `Load()` to request only the one size.
+- **Sizes must fit the screen.** Only sizes that fit the space the banner has are requested. When none fits (a 728x90 banner on a phone with `AutomaticSizesEnabled = false`), `OnLoadFailed` fires without a request.
+- **iOS, App Tracking Transparency.** Tracking permission and US state privacy choices are now separate: denying tracking no longer opts the user out in US states, or clears an opt-out, and the US privacy notice and settings stay available. An opt-out stored earlier stays until the user changes it. Without tracking permission, also while the user hasn't been asked, the SDK sends no publisher-provided ID, uses a temporary device ID, requests non-personalized ads, limits Meta's data use and skips Amazon bids. This applies with your own CMP too.
+- **InMobi** can now bid through Google Ad Manager in every app where Ezoic has mapped its placements: the native SDK starts the InMobi SDK itself when Google Mobile Ads hasn't. It waits for the consent decision of the built-in CMP; with your own CMP, collect consent before `Initialize`. An app without that mapping keeps InMobi demand through Ezoic's own auction.
+- If your game already runs the InMobi SDK with its own InMobi account, let InMobi finish starting before `EzoicAds.Initialize`. InMobi accepts one account per app.
+
+### Fixed
+- A banner that collapsed after a no-fill is retried by the native SDK again (up to 3 times while on screen). The hidden container around it held those retries back.
+- iOS: a banner that shows a smaller ad can go back to its full size on the next refresh. Its container no longer shrinks to the last ad.
+- iOS: an adaptive banner is chosen for the width of the safe area, not the full screen.
+- iOS: `Show()` on a banner that was hidden and then collapsed is no longer ignored.
+
 ## [1.34.1] - 2026-12-18
 
 ### Changed

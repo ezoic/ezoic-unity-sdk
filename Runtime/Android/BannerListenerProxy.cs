@@ -60,7 +60,7 @@ namespace Ezoic.Ads.Android
         {
             // Kotlin default methods compile to abstract interface methods for JNI proxies, so
             // this must be implemented (like onBannerOpened / onBannerClosed) and forwarded.
-            EzoicMainThreadDispatcher.Enqueue(() => _owner.HandleSizeChanged(width, height));
+            EzoicMainThreadDispatcher.Enqueue(() => _owner.RaiseSizeChanged(width, height));
         }
     }
 }

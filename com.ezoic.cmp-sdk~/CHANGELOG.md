@@ -8,6 +8,12 @@ this package.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.35.0] - 2026-12-23
+
+### Changed
+- Uses native Ezoic SDK 1.35.0 on Android and iOS, pinned exactly (was 1.33.3), alongside com.ezoic.ads 1.35.0. No CMP API changes. This package's 1.34.0 and 1.34.1 releases used native 1.33.1 and 1.33.3, not native 1.34.0.
+- iOS (native 1.34.0): App Tracking Transparency and US state choices are separate. Denied or restricted tracking no longer creates or clears a US opt-out, and the US privacy notice and settings stay available; an opt-out stored earlier stays until the user changes it. In GDPR regions the CMP still rejects consent without a dialog while tracking is denied or restricted.
+
 ## [1.34.1] - 2026-12-18
 
 ### Changed

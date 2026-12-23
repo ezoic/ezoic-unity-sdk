@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Runs EzoicBannerAd's Android device path against fake Java objects (AndroidFakes.cs), without
+    Unity: which settings the native banner has when its load starts, and when the wrapper hides it.
+
+    Usage:
+      dotnet test "tools~/banner-tests~/AndroidBannerTests.csproj"
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DefineConstants>UNITY_ANDROID</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../Runtime/EzoicBannerAd.cs" Link="Ads/EzoicBannerAd.cs" />
+    <Compile Include="../../Runtime/BannerPosition.cs" Link="Ads/BannerPosition.cs" />
+    <Compile Include="../../Runtime/EzoicErrorCodes.cs" Link="Ads/EzoicErrorCodes.cs" />
+    <Compile Include="../../Runtime/Android/JniNames.cs" Link="Ads/JniNames.cs" />
+    <Compile Include="../../Runtime/Android/BannerListenerProxy.cs" Link="Ads/BannerListenerProxy.cs" />
+    <Compile Include="SharedFakes.cs" />
+    <Compile Include="AndroidFakes.cs" />
+    <Compile Include="AndroidBannerTests.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="4.2.2" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+
+</Project>

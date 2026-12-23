@@ -103,33 +103,80 @@ private var rewardedUserEarnedRewardCb: IdRewardCallback?
 // and its delegate adapter; the SDK holds the adapter only weakly, so the entry
 // is what keeps the adapter alive. Destroy removes the entry, releasing both.
 
-/// The banner sits in `container`, a plain view this bridge owns, and the bridge
-/// positions, sizes and shows/hides only the container. The banner view's own
-/// `isHidden` belongs to the native SDK: it hides a banner that would cover the
-/// US privacy notice card and restores it afterwards, and it un-hides a banner
-/// when a load fills. Setting `isHidden` on the banner here would undo the first
-/// (the banner covers the card's buttons) and let the second undo Hide().
-private final class BannerEntry {
-    let view: EzoicBannerView
-    let container: UIView
-    let adapter: BannerDelegateAdapter
-    let size: String?
-    let position: Int32
-    var widthConstraint: NSLayoutConstraint?
-    var heightConstraint: NSLayoutConstraint?
-    var userHidden: Bool = false
-    var collapsed: Bool = false
-    init(view: EzoicBannerView, adapter: BannerDelegateAdapter, size: String?, position: Int32) {
-        self.view = view
-        self.container = UIView()
-        self.adapter = adapter
-        self.size = size
-        self.position = position
+/// Covers the host's safe area and holds one banner at its position. Only the ad takes
+/// touches; the rest of the screen stays the game's.
+///
+/// The SDK measures the banner and its superview before every load and refresh, and
+/// requests only the sizes that fit. So the banner keeps the frame of the size asked for,
+/// also around a smaller ad: a banner shrunk to a 300x50 fill would never get a 300x250
+/// again. The SDK centers the ad in the banner; the frame is shifted so that the ad, not
+/// the empty space around it, touches the edge the banner is anchored to.
+private final class BannerContainerView: UIView {
+    private let banner: EzoicBannerView
+    private let requestedSize: CGSize?
+    private let position: Int32
+    /// Displayed ad size, zero while there is none.
+    var adSize = CGSize.zero {
+        didSet { setNeedsLayout() }
     }
 
-    /// Visible iff the game has not hidden it and it is not collapsed (height 0).
-    func applyVisibility() {
-        container.isHidden = userHidden || collapsed
+    init(banner: EzoicBannerView, requestedSize: CGSize?, position: Int32) {
+        self.banner = banner
+        self.requestedSize = requestedSize
+        self.position = position
+        super.init(frame: .zero)
+        addSubview(banner)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    /// Position ints match Ezoic.Ads.BannerPosition:
+    /// Top=0, Bottom=1, TopLeft=2, TopRight=3, BottomLeft=4, BottomRight=5, Center=6.
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let requested = requestedSize ?? EzoicBannerSize.adaptiveSize(forAvailableWidth: bounds.width)
+        let size = CGSize(width: min(requested.width, bounds.width), height: min(requested.height, bounds.height))
+        let gap = adSize == .zero ? .zero : CGSize(width: max(0, size.width - adSize.width) / 2,
+                                                   height: max(0, size.height - adSize.height) / 2)
+        let x: CGFloat
+        switch position {
+        case 2, 4: x = -gap.width // TopLeft, BottomLeft
+        case 3, 5: x = bounds.width - size.width + gap.width // TopRight, BottomRight
+        default: x = (bounds.width - size.width) / 2
+        }
+        let y: CGFloat
+        switch position {
+        case 0, 2, 3: y = -gap.height // Top, TopLeft, TopRight
+        case 6: y = (bounds.height - size.height) / 2 // Center
+        default: y = bounds.height - size.height + gap.height // Bottom ones and any unknown value, as in C#.
+        }
+        banner.frame = CGRect(origin: CGPoint(x: x, y: y), size: size)
+    }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let hit = super.hitTest(point, with: event)
+        return hit === self || hit === banner ? nil : hit
+    }
+}
+
+/// The banner sits in `container`, a view this bridge owns, and the bridge shows/hides
+/// only the container. The banner view's own `isHidden` belongs to the native SDK: it
+/// hides a banner that would cover the US privacy notice card and restores it
+/// afterwards, collapses it after a no-fill, and un-hides it when a load fills. Setting
+/// `isHidden` on the banner here would undo the first (the banner covers the card's
+/// buttons) and let the last undo Hide(). The container stays visible around a collapsed
+/// banner: the SDK holds lazy loads and no-fill retries while a superview is hidden.
+private final class BannerEntry {
+    let view: EzoicBannerView
+    let container: BannerContainerView
+    let adapter: BannerDelegateAdapter
+    let size: String?
+    init(view: EzoicBannerView, adapter: BannerDelegateAdapter, size: String?, position: Int32) {
+        self.view = view
+        self.container = BannerContainerView(banner: view, requestedSize: parseBannerSize(size), position: position)
+        self.adapter = adapter
+        self.size = size
     }
 }
 
@@ -253,87 +300,31 @@ private func currentRootViewController() -> UIViewController? {
     return UIApplication.shared.delegate?.window??.rootViewController
 }
 
-/// Resolves the point width to pin the banner container to before the first fill.
-/// The container starts at height 0 (mirroring Android's WRAP_CONTENT overlay, which
-/// measures 0 until a creative is added) and is resized from
-/// `bannerView(_:didChangeSize:)` once the SDK reports the displayed creative size, so
-/// an unfilled or not-yet-filled banner never reserves (or intercepts taps in) a blank
-/// strip. Parses the stored "320x50"-style size when present; otherwise mirrors
-/// EzoicBannerView's private adaptiveSize().
-private func bannerSize(from size: String?) -> CGSize {
-    if let size = size, !size.isEmpty {
-        let parts = size.split(separator: "x")
-        if parts.count == 2, let w = Int(parts[0]), let h = Int(parts[1]) {
-            return CGSize(width: w, height: h)
-        }
-    }
-    let width = UIScreen.main.bounds.width
-    if width >= 728 { return CGSize(width: 728, height: 90) }
-    if width >= 468 { return CGSize(width: 468, height: 60) }
-    return CGSize(width: 320, height: 50)
+/// "320x50" as a size; nil for an adaptive banner (or a size the SDK rejects at load).
+private func parseBannerSize(_ size: String?) -> CGSize? {
+    let parts = (size ?? "").split(separator: "x")
+    guard parts.count == 2, let width = Int(parts[0]), let height = Int(parts[1]) else { return nil }
+    return CGSize(width: width, height: height)
 }
 
-/// Adds the banner's container to the current root view with safe-area position
-/// constraints, an explicit width (see bannerSize) and a zero height that the
-/// size-changed delegate expands on fill, and pins the banner to the container's
-/// edges, if the container is not already in the view tree.
-/// Idempotent; resolves the host view at call time. Position ints match
-/// Ezoic.Ads.BannerPosition:
-/// Top=0, Bottom=1, TopLeft=2, TopRight=3, BottomLeft=4, BottomRight=5, Center=6.
+/// Adds the banner's container over the current root view's safe area, if it is not
+/// already in the view tree. Idempotent; resolves the host view at call time.
 private func attachBannerIfNeeded(_ entry: BannerEntry) {
-    let view = entry.container
-    guard view.superview == nil else { return }
+    let container = entry.container
+    guard container.superview == nil else { return }
     guard let host = currentRootViewController()?.view else { return }
 
-    let banner = entry.view
-    if banner.superview !== view {
-        banner.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(banner)
-        NSLayoutConstraint.activate([
-            banner.topAnchor.constraint(equalTo: view.topAnchor),
-            banner.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            banner.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            banner.trailingAnchor.constraint(equalTo: view.trailingAnchor)
-        ])
-    }
-
-    view.translatesAutoresizingMaskIntoConstraints = false
-    entry.applyVisibility()
-    host.addSubview(view)
-
+    // Measured by a load that starts before the first layout pass.
+    container.frame = host.bounds.inset(by: host.safeAreaInsets)
+    container.translatesAutoresizingMaskIntoConstraints = false
+    host.addSubview(container)
     let guide = host.safeAreaLayoutGuide
-    let positionConstraints: [NSLayoutConstraint]
-    switch entry.position {
-    case 0: // Top
-        positionConstraints = [view.topAnchor.constraint(equalTo: guide.topAnchor),
-                               view.centerXAnchor.constraint(equalTo: guide.centerXAnchor)]
-    case 2: // TopLeft
-        positionConstraints = [view.topAnchor.constraint(equalTo: guide.topAnchor),
-                               view.leadingAnchor.constraint(equalTo: guide.leadingAnchor)]
-    case 3: // TopRight
-        positionConstraints = [view.topAnchor.constraint(equalTo: guide.topAnchor),
-                               view.trailingAnchor.constraint(equalTo: guide.trailingAnchor)]
-    case 4: // BottomLeft
-        positionConstraints = [view.bottomAnchor.constraint(equalTo: guide.bottomAnchor),
-                               view.leadingAnchor.constraint(equalTo: guide.leadingAnchor)]
-    case 5: // BottomRight
-        positionConstraints = [view.bottomAnchor.constraint(equalTo: guide.bottomAnchor),
-                               view.trailingAnchor.constraint(equalTo: guide.trailingAnchor)]
-    case 6: // Center
-        positionConstraints = [view.centerXAnchor.constraint(equalTo: guide.centerXAnchor),
-                               view.centerYAnchor.constraint(equalTo: guide.centerYAnchor)]
-    default: // Bottom (case 1) and any unknown value — matches the C# default.
-        positionConstraints = [view.bottomAnchor.constraint(equalTo: guide.bottomAnchor),
-                               view.centerXAnchor.constraint(equalTo: guide.centerXAnchor)]
-    }
-
-    let dimensions = bannerSize(from: entry.size)
-    let widthConstraint = view.widthAnchor.constraint(equalToConstant: dimensions.width)
-    // Height 0 until the SDK reports a displayed creative via didChangeSize.
-    let heightConstraint = view.heightAnchor.constraint(equalToConstant: 0)
-    entry.widthConstraint = widthConstraint
-    entry.heightConstraint = heightConstraint
-    NSLayoutConstraint.activate(positionConstraints + [widthConstraint, heightConstraint])
+    NSLayoutConstraint.activate([
+        container.topAnchor.constraint(equalTo: guide.topAnchor),
+        container.bottomAnchor.constraint(equalTo: guide.bottomAnchor),
+        container.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
+        container.trailingAnchor.constraint(equalTo: guide.trailingAnchor)
+    ])
 }
 
 // MARK: - Delegate adapters. Each holds only the Int32 instance id; the entry in
@@ -365,13 +356,7 @@ private final class BannerDelegateAdapter: EzoicBannerViewDelegate {
     }
 
     func bannerView(_ bannerView: EzoicBannerView, didChangeSize size: CGSize) {
-        if let entry = bannerRegistry[id] {
-            entry.widthConstraint?.constant = size.width
-            entry.heightConstraint?.constant = size.height
-            // Only the container: see BannerEntry.
-            entry.collapsed = size.height == 0
-            entry.applyVisibility()
-        }
+        bannerRegistry[id]?.container.adSize = size
         bannerSizeChangedCb?(id, Int32(size.width.rounded()), Int32(size.height.rounded()))
     }
 }
@@ -698,10 +683,8 @@ public func ezoic_unity_banner_load(_ id: Int32) {
 public func ezoic_unity_banner_show(_ id: Int32) {
     DispatchQueue.main.async {
         guard let entry = bannerRegistry[id] else { return }
-        entry.userHidden = false
-        // A collapsed banner stays hidden; the native SDK's own hiding (US notice card)
-        // stays in force because only the container is touched.
-        entry.applyVisibility()
+        // Only the container: see BannerEntry.
+        entry.container.isHidden = false
     }
 }
 
@@ -709,8 +692,7 @@ public func ezoic_unity_banner_show(_ id: Int32) {
 public func ezoic_unity_banner_hide(_ id: Int32) {
     DispatchQueue.main.async {
         guard let entry = bannerRegistry[id] else { return }
-        entry.userHidden = true
-        entry.applyVisibility()
+        entry.container.isHidden = true
     }
 }
 
@@ -718,6 +700,20 @@ public func ezoic_unity_banner_hide(_ id: Int32) {
 public func ezoic_unity_banner_set_collapse_on_no_fill(_ id: Int32, _ collapse: Int32) {
     DispatchQueue.main.async {
         bannerRegistry[id]?.view.collapseOnNoFill = collapse != 0
+    }
+}
+
+@_cdecl("ezoic_unity_banner_set_lazy_load_enabled")
+public func ezoic_unity_banner_set_lazy_load_enabled(_ id: Int32, _ enabled: Int32) {
+    DispatchQueue.main.async {
+        bannerRegistry[id]?.view.lazyLoadEnabled = enabled != 0
+    }
+}
+
+@_cdecl("ezoic_unity_banner_set_automatic_sizes_enabled")
+public func ezoic_unity_banner_set_automatic_sizes_enabled(_ id: Int32, _ enabled: Int32) {
+    DispatchQueue.main.async {
+        bannerRegistry[id]?.view.automaticSizesEnabled = enabled != 0
     }
 }
 
