@@ -31,7 +31,7 @@ let package = Package(
             // version, enforced by the CI `validate` job) so CI type-checks the same
             // release EDM adds to a Unity Xcode project.
             url: "https://github.com/ezoic/ezoic-swift-sdk-dist.git",
-            exact: "1.33.3"
+            exact: "1.35.1"
         )
     ],
     targets: [

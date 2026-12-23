@@ -26,7 +26,7 @@ results, so you can develop without platform guards in your game code.
 
 | | Android | iOS |
 | --- | --- | --- |
-| Native Ezoic SDK | `com.ezoic.sdk:ezoic-ads-sdk:1.33.3` (brings `com.ezoic.sdk:ezoic-consent-core:1.33.3` and `com.ezoic.sdk:ezoic-cmp-sdk:1.33.3`) | `EzoicAdsSDK` product of the `ezoic-swift-sdk-dist` Swift package, exactly 1.33.3 |
+| Native Ezoic SDK | `com.ezoic.sdk:ezoic-ads-sdk:1.35.0` (brings `com.ezoic.sdk:ezoic-consent-core:1.35.0` and `com.ezoic.sdk:ezoic-cmp-sdk:1.35.0`) | `EzoicAdsSDK` product of the `ezoic-swift-sdk-dist` Swift package, exactly 1.35.1 |
 | Google Mobile Ads (pulled in transitively) | 25.x (`play-services-ads:25.5.0`) | 13.3 or later 13.x |
 | Meta Audience Network (pulled in transitively, [can be left out](#meta-audience-network-gam-sdk-bidding)) | Google's adapter `com.google.ads.mediation:facebook:6.21.0.3` (Meta Audience Network SDK 6.21.0) | Google's adapter 6.21.1.0 (`FBAudienceNetwork` 6.21.1) |
 | InMobi ([GAM SDK Bidding](#inmobi-gam-sdk-bidding), pulled in transitively) | Google's adapter `com.google.ads.mediation:inmobi:11.5.0.1` | Google's adapter 11.5.0.0 (InMobi SDK 11.5.0, a dynamic framework) |
@@ -42,10 +42,13 @@ installs as a Swift package while another plugin installs the `Google-Mobile-Ads
 CocoaPod, the app links two copies of Google Mobile Ads.
 
 The Android and iOS native SDKs can have their own version numbers (1.27.0 used Android 1.26.0
-with iOS 1.27.0). This release uses 1.33.3 on both. Startup requests retry after temporary network
+with iOS 1.27.0). This release uses Android 1.35.0 with iOS 1.35.1. Startup requests retry after temporary network
 or server failures, Prebid startup waits at most 5 seconds, and Google Mobile Ads startup fails
 with an error after 35 seconds. On iOS a Prebid startup failure no longer blocks Google ads.
 Banner refresh also includes the native 1.33.2 change: loaded age plus one continuously visible second.
+Native 1.34.0 and 1.35.0 add [smaller banner sizes](#banner-ad), separate iOS tracking and US privacy
+choices, and [InMobi startup by the SDK](#inmobi-gam-sdk-bidding). This package's own 1.34.0 and 1.34.1
+releases used native 1.33.1 and 1.33.3, so 1.35.0 is the first with the native 1.34.0 changes.
 Both pins are exact, so builds use the native release this package was tested with.
 
 ## Installation
@@ -55,7 +58,7 @@ Both pins are exact, so builds use the native release this package was tested wi
 In Unity, open **Window → Package Manager → + → Add package from git URL…** and enter:
 
 ```
-https://github.com/ezoic/ezoic-unity-sdk.git#v1.34.1
+https://github.com/ezoic/ezoic-unity-sdk.git#v1.35.0
 ```
 
 Or add it to your project's `Packages/manifest.json` dependencies:
@@ -63,18 +66,18 @@ Or add it to your project's `Packages/manifest.json` dependencies:
 ```json
 {
   "dependencies": {
-    "com.ezoic.ads": "https://github.com/ezoic/ezoic-unity-sdk.git#v1.34.1"
+    "com.ezoic.ads": "https://github.com/ezoic/ezoic-unity-sdk.git#v1.35.0"
   }
 }
 ```
 
-The `#v1.34.1` suffix pins a released version; omit it to track the default branch.
+The `#v1.35.0` suffix pins a released version; omit it to track the default branch.
 
 ### 2. Provide the native Android library
 
-The Android ads run on the native `com.ezoic.sdk:ezoic-ads-sdk:1.33.3` library, which is
+The Android ads run on the native `com.ezoic.sdk:ezoic-ads-sdk:1.35.0` library, which is
 published on Maven Central together with the libraries it depends on,
-`com.ezoic.sdk:ezoic-consent-core:1.33.3` and the Ezoic CMP `com.ezoic.sdk:ezoic-cmp-sdk:1.33.3`
+`com.ezoic.sdk:ezoic-consent-core:1.35.0` and the Ezoic CMP `com.ezoic.sdk:ezoic-cmp-sdk:1.35.0`
 (Gradle and EDM4U add them for you). You need to make that dependency available to your Android build
 in **one** of two ways.
 
@@ -90,7 +93,7 @@ Maven Central repository to the generated `Assets/Plugins/Android/mainTemplate.g
 
 ```gradle
 dependencies {
-    implementation 'com.ezoic.sdk:ezoic-ads-sdk:1.33.3'
+    implementation 'com.ezoic.sdk:ezoic-ads-sdk:1.35.0'
 }
 ```
 
@@ -139,7 +142,7 @@ Make sure **Swift Package Manager Integration** is on in the iOS Resolver settin
 (**Edit → Project Settings → External Dependency Manager → iOS Resolver** for Unity's EDM,
 **Assets → External Dependency Manager → iOS Resolver → Settings** for EDM4U, where it is on by
 default). This package's `Editor/EzoicDependencies.xml` then makes the iOS Resolver add the
-`https://github.com/ezoic/ezoic-swift-sdk-dist.git` package (exactly version 1.33.3) to the
+`https://github.com/ezoic/ezoic-swift-sdk-dist.git` package (exactly version 1.35.1) to the
 generated Xcode project and link its `EzoicAdsSDK` product (the ads SDK with the
 Ezoic CMP and Meta Audience Network) to `UnityFramework`. With **Include Ezoic CMP** or
 **Include Meta Audience Network** off, this package then switches that product to the one
@@ -156,7 +159,7 @@ when you open or build the project. No further action needed.
 If you do not use EDM, build the Xcode project from Unity, open `Unity-iPhone.xcodeproj`, and
 choose **File → Add Package Dependencies…**. Enter
 `https://github.com/ezoic/ezoic-swift-sdk-dist.git`, set **Dependency Rule** to
-**Exact Version** `1.33.3`, click **Add Package**, and add **one** ads product to the
+**Exact Version** `1.35.1`, click **Add Package**, and add **one** ads product to the
 `UnityFramework` target:
 
 | Product | Ezoic CMP | Meta Audience Network |
@@ -284,6 +287,12 @@ in Google Ad Manager.
   embed these three frameworks in the app target yourself.
 - **SKAdNetwork (iOS):** add InMobi's `wzmmz9fp6w.skadnetwork` to `SKAdNetworkItems` in
   `Info.plist`. It is in [docs.ezoic.com/skadnetworkids.xml](https://docs.ezoic.com/skadnetworkids.xml).
+- **Startup (1.35.0+):** the native SDK starts the InMobi SDK itself when Google Mobile Ads
+  hasn't. With the built-in CMP it waits for the consent decision; with your own CMP, collect
+  consent before `Initialize`. Child-directed users are marked age-restricted for InMobi.
+- **Your own InMobi account:** if your game already runs the InMobi SDK, let it finish starting
+  before `EzoicAds.Initialize`; the Ezoic SDK then leaves it alone. InMobi accepts one account per
+  app, so a later start with another account fails.
 
 ## Quick start
 
@@ -341,7 +350,12 @@ The native SDK includes consent management (CMP), **on by default**:
   reports `Decided` with `RejectAll` (then `AlreadyDecided` once it is stored),
   `PresentConsentSettings` reports `Decided` with `RejectAll` without opening anything, and
   `IsPrivacyOptionsRequired` is `false`, so the "Privacy settings" button hides. If the user
-  later allows tracking, the CMP asks again.
+  later allows tracking, the CMP asks again. From 1.35.0 this applies to GDPR regions only: in
+  US states tracking permission and the privacy choice are separate, so the notice and the
+  settings stay available and denying tracking is not an opt-out.
+- **iOS without tracking permission** (1.35.0+), also while the user hasn't been asked: ads are
+  non-personalized, no publisher-provided ID is sent, the device ID is temporary, Meta's data use
+  is limited and Amazon doesn't bid. This applies with your own CMP too.
 
 So:
 
@@ -483,6 +497,25 @@ banner.Load();
 the banner is moved clear of the status bar, the navigation bar and a display cutout (notch)
 when the game draws behind them (edge-to-edge, the default from Android 15 with Target API
 Level 35+), and on iOS it is pinned to the safe area.
+
+**Smaller sizes** (1.35.0+). A banner also accepts smaller standard sizes that fit inside its
+requested or adaptive size, so a `"300x250"` banner can show 300x100 or 300x50. `OnSizeChanged`
+reports the size that filled, and the banner stays at its position. To request only the one size:
+
+```csharp
+banner.AutomaticSizesEnabled = false; // before Load()
+```
+
+Sizes that don't fit the screen are not requested. When none is left, `OnLoadFailed` fires.
+
+**Loading before showing.** `Load()` requests an ad right away, also while the banner is hidden,
+so you can preload a banner and call `Show()` later. To make the request wait until the banner is
+on screen instead, set `LazyLoadEnabled` (1.35.0+). A hidden banner then raises no event until you
+call `Show()`, so don't combine it with a `Show()` in `OnLoaded` after a `Hide()`:
+
+```csharp
+banner.LazyLoadEnabled = true; // before Load(); default false
+```
 
 `Hide()` and `Show()` take effect even while a load is in flight: a banner hidden before its ad
 arrives stays hidden. While the US privacy notice card is on screen the SDK hides a banner that
@@ -728,7 +761,7 @@ Each `vX.Y.Z` release also publishes it on its own as the tag `cmp-sdk/vX.Y.Z` (
 `upm/cmp-sdk`), whose root is the package:
 
 ```
-https://github.com/ezoic/ezoic-unity-sdk.git#cmp-sdk/v1.34.1
+https://github.com/ezoic/ezoic-unity-sdk.git#cmp-sdk/v1.35.0
 ```
 
 `EzoicCmp` has the same consent members as `EzoicAds` (`Initialize(domain)`,

@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Runs EzoicBannerAd's iOS device path against a fake IosBridge (IosBannerTests.cs), without
+    Unity or Xcode.
+
+    Usage:
+      dotnet test "tools~/banner-tests~/IosBannerTests.csproj"
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DefineConstants>UNITY_IOS</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../Runtime/EzoicBannerAd.cs" Link="Ads/EzoicBannerAd.cs" />
+    <Compile Include="../../Runtime/BannerPosition.cs" Link="Ads/BannerPosition.cs" />
+    <Compile Include="SharedFakes.cs" />
+    <Compile Include="IosBannerTests.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="4.2.2" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+
+</Project>

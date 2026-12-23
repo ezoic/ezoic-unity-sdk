@@ -48,6 +48,38 @@ namespace Ezoic.Ads
             }
         }
 
+        /// <summary>
+        /// When false (the default), <see cref="Load"/> requests an ad right away, also while the
+        /// banner is hidden, so a game can load a banner first and <see cref="Show"/> it later.
+        /// When true, the request waits until the banner is on screen and the app is in the
+        /// foreground; no event is raised while it waits. Set it before <see cref="Load"/>.
+        /// No effect on WebGL.
+        /// </summary>
+        public bool LazyLoadEnabled
+        {
+            get => _lazyLoadEnabled;
+            set
+            {
+                _lazyLoadEnabled = value;
+                ApplyLazyLoadEnabled(value);
+            }
+        }
+
+        /// <summary>
+        /// When true (the default), smaller standard sizes that fit in the requested (or adaptive)
+        /// size can fill too; <see cref="OnSizeChanged"/> reports the size that did. When false,
+        /// only that one size is requested. Set it before <see cref="Load"/>. No effect on WebGL.
+        /// </summary>
+        public bool AutomaticSizesEnabled
+        {
+            get => _automaticSizesEnabled;
+            set
+            {
+                _automaticSizesEnabled = value;
+                ApplyAutomaticSizesEnabled(value);
+            }
+        }
+
         internal void RaiseLoaded() => OnLoaded?.Invoke();
 
         internal void RaiseLoadFailed(string error) => OnLoadFailed?.Invoke(error);
@@ -59,6 +91,10 @@ namespace Ezoic.Ads
         internal void RaiseSizeChanged(int width, int height) => OnSizeChanged?.Invoke(width, height);
 
         private bool _collapseOnNoFill = true;
+
+        // The native default is true, which would hold the load of a hidden banner until Show().
+        private bool _lazyLoadEnabled;
+        private bool _automaticSizesEnabled = true;
 
 #if UNITY_ANDROID && !UNITY_EDITOR
         // android.view.View visibility constants.
@@ -72,11 +108,12 @@ namespace Ezoic.Ads
         private readonly BannerPosition _position;
         private readonly string _size;
 
-        // The banner lives in a container this wrapper owns, and Show()/Hide()/collapse toggle
-        // only the container. The EzoicBannerView's own visibility belongs to the native SDK: it
-        // hides a banner that would cover the US privacy notice card (and restores it), and it
-        // makes a banner VISIBLE when a load fills. Setting it here would undo the first and let
-        // the second undo Hide().
+        // The banner lives in a container this wrapper owns, and Show()/Hide() toggle only the
+        // container. The EzoicBannerView's own visibility belongs to the native SDK: it hides a
+        // banner that would cover the US privacy notice card (and restores it), collapses it after
+        // a no-fill, and makes it VISIBLE when a load fills. Setting it here would undo the first
+        // and let the last undo Hide(). The container stays visible around a collapsed banner (it
+        // wraps to zero size): the SDK holds lazy loads and no-fill retries under a hidden parent.
         private AndroidJavaObject _container;
         private AndroidJavaObject _view;
         private BannerListenerProxy _proxy;
@@ -84,7 +121,6 @@ namespace Ezoic.Ads
         private volatile bool _destroyed;
         private volatile bool _createFailed;
         private volatile bool _userHidden;
-        private volatile bool _collapsed;
 
         // Last margins applied from the window insets (UI thread only).
         private int _marginLeft = -1, _marginTop = -1, _marginRight = -1, _marginBottom = -1;
@@ -118,6 +154,8 @@ namespace Ezoic.Ads
                         _view = new AndroidJavaObject(JniNames.EzoicBannerView.Class, activity, _adUnitId);
                         _view.Call(JniNames.EzoicBannerView.setListener, _proxy);
                         _view.Call(JniNames.EzoicBannerView.setCollapseOnNoFill, _collapseOnNoFill);
+                        _view.Call(JniNames.EzoicBannerView.setLazyLoadEnabled, _lazyLoadEnabled);
+                        _view.Call(JniNames.EzoicBannerView.setAutomaticSizesEnabled, _automaticSizesEnabled);
 
                         using (var bannerParams = new AndroidJavaObject(JniNames.Framework.FrameLayoutLayoutParams, WrapContent, WrapContent))
                         {
@@ -205,14 +243,13 @@ namespace Ezoic.Ads
             ApplyContainerVisibility();
         }
 
-        internal void HandleSizeChanged(int width, int height)
-        {
-            _collapsed = height == 0;
-            ApplyContainerVisibility();
-            RaiseSizeChanged(width, height);
-        }
+        private void ApplyCollapseOnNoFill(bool value) => ApplySetting(JniNames.EzoicBannerView.setCollapseOnNoFill, value);
 
-        private void ApplyCollapseOnNoFill(bool value)
+        private void ApplyLazyLoadEnabled(bool value) => ApplySetting(JniNames.EzoicBannerView.setLazyLoadEnabled, value);
+
+        private void ApplyAutomaticSizesEnabled(bool value) => ApplySetting(JniNames.EzoicBannerView.setAutomaticSizesEnabled, value);
+
+        private void ApplySetting(string setter, bool value)
         {
             if (_destroyed)
             {
@@ -228,7 +265,7 @@ namespace Ezoic.Ads
 
                 try
                 {
-                    _view.Call(JniNames.EzoicBannerView.setCollapseOnNoFill, value);
+                    _view.Call(setter, value);
                 }
                 catch (Exception e)
                 {
@@ -304,10 +341,10 @@ namespace Ezoic.Ads
             });
         }
 
-        private int ContainerVisibility() => _userHidden || _collapsed ? VisibilityGone : VisibilityVisible;
+        private int ContainerVisibility() => _userHidden ? VisibilityGone : VisibilityVisible;
 
         // Reads the flags when it runs on the UI thread, not when it is queued, so the last
-        // Show()/Hide()/size change wins whatever order the UI-thread work lands in.
+        // Show()/Hide() wins whatever order the UI-thread work lands in.
         private void ApplyContainerVisibility()
         {
             if (_destroyed)
@@ -427,8 +464,6 @@ namespace Ezoic.Ads
 #elif UNITY_IOS && !UNITY_EDITOR
         private readonly int _id;
         private volatile bool _destroyed;
-        private volatile bool _userHidden;
-        private volatile bool _collapsed;
 
         // Native -> managed event delivery. IosBridge invokes these on the Unity main thread
         // (inside an EzoicMainThreadDispatcher-enqueued action), so they raise the public events
@@ -439,23 +474,7 @@ namespace Ezoic.Ads
         internal void HandleClicked() => RaiseClicked();
         internal void HandleImpression() => RaiseImpression();
 
-        internal void HandleSizeChanged(int width, int height)
-        {
-            _collapsed = height == 0;
-            if (!_userHidden && !_collapsed)
-            {
-                try
-                {
-                    IosBridge.BannerShow(_id);
-                }
-                catch (Exception e)
-                {
-                    Debug.LogException(e);
-                }
-            }
-
-            RaiseSizeChanged(width, height);
-        }
+        internal void HandleSizeChanged(int width, int height) => RaiseSizeChanged(width, height);
 
         /// <summary>Creates a banner and adds it to the key window's root view at <paramref name="position"/>.</summary>
         /// <param name="adUnitId">Ezoic ad unit identifier.</param>
@@ -469,6 +488,7 @@ namespace Ezoic.Ads
             try
             {
                 IosBridge.BannerCreate(_id, adUnitId, (int)position, size);
+                IosBridge.BannerSetLazyLoadEnabled(_id, _lazyLoadEnabled);
             }
             catch (Exception e)
             {
@@ -502,12 +522,6 @@ namespace Ezoic.Ads
                 return;
             }
 
-            _userHidden = false;
-            if (_collapsed)
-            {
-                return;
-            }
-
             try
             {
                 IosBridge.BannerShow(_id);
@@ -526,7 +540,6 @@ namespace Ezoic.Ads
                 return;
             }
 
-            _userHidden = true;
             try
             {
                 IosBridge.BannerHide(_id);
@@ -537,7 +550,13 @@ namespace Ezoic.Ads
             }
         }
 
-        private void ApplyCollapseOnNoFill(bool value)
+        private void ApplyCollapseOnNoFill(bool value) => ApplySetting(IosBridge.BannerSetCollapseOnNoFill, value);
+
+        private void ApplyLazyLoadEnabled(bool value) => ApplySetting(IosBridge.BannerSetLazyLoadEnabled, value);
+
+        private void ApplyAutomaticSizesEnabled(bool value) => ApplySetting(IosBridge.BannerSetAutomaticSizesEnabled, value);
+
+        private void ApplySetting(Action<int, bool> setter, bool value)
         {
             if (_destroyed)
             {
@@ -546,7 +565,7 @@ namespace Ezoic.Ads
 
             try
             {
-                IosBridge.BannerSetCollapseOnNoFill(_id, value);
+                setter(_id, value);
             }
             catch (Exception e)
             {
@@ -628,6 +647,8 @@ namespace Ezoic.Ads
             _web.Destroy();
         }
         private void ApplyCollapseOnNoFill(bool value) { }
+        private void ApplyLazyLoadEnabled(bool value) { }
+        private void ApplyAutomaticSizesEnabled(bool value) { }
 #else
         private bool _warned;
 
@@ -664,6 +685,16 @@ namespace Ezoic.Ads
         }
 
         private void ApplyCollapseOnNoFill(bool value)
+        {
+            _ = value;
+        }
+
+        private void ApplyLazyLoadEnabled(bool value)
+        {
+            _ = value;
+        }
+
+        private void ApplyAutomaticSizesEnabled(bool value)
         {
             _ = value;
         }

@@ -269,6 +269,10 @@ namespace Ezoic.Ads.iOS
         internal static void BannerDestroy(int id) => ezoic_unity_banner_destroy(id);
         internal static void BannerSetCollapseOnNoFill(int id, bool collapse) =>
             ezoic_unity_banner_set_collapse_on_no_fill(id, collapse ? 1 : 0);
+        internal static void BannerSetLazyLoadEnabled(int id, bool enabled) =>
+            ezoic_unity_banner_set_lazy_load_enabled(id, enabled ? 1 : 0);
+        internal static void BannerSetAutomaticSizesEnabled(int id, bool enabled) =>
+            ezoic_unity_banner_set_automatic_sizes_enabled(id, enabled ? 1 : 0);
 
         internal static void InterstitialLoad(int id, int adUnitId)
         {
@@ -600,6 +604,12 @@ namespace Ezoic.Ads.iOS
 
         [DllImport("__Internal", EntryPoint = "ezoic_unity_banner_set_collapse_on_no_fill")]
         private static extern void ezoic_unity_banner_set_collapse_on_no_fill(int id, int collapse);
+
+        [DllImport("__Internal", EntryPoint = "ezoic_unity_banner_set_lazy_load_enabled")]
+        private static extern void ezoic_unity_banner_set_lazy_load_enabled(int id, int enabled);
+
+        [DllImport("__Internal", EntryPoint = "ezoic_unity_banner_set_automatic_sizes_enabled")]
+        private static extern void ezoic_unity_banner_set_automatic_sizes_enabled(int id, int enabled);
 
         [DllImport("__Internal", EntryPoint = "ezoic_unity_interstitial_load")]
         private static extern void ezoic_unity_interstitial_load(int id, int adUnitId);

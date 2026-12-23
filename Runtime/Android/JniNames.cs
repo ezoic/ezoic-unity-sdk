@@ -118,6 +118,8 @@ namespace Ezoic.Ads.Android
             internal const string setListener = "setListener";
             internal const string setListenerSignature = "(Lcom/ezoic/ads/sdk/adunits/EzoicBannerViewListener;)V";
             internal const string setCollapseOnNoFill = "setCollapseOnNoFill";
+            internal const string setLazyLoadEnabled = "setLazyLoadEnabled";
+            internal const string setAutomaticSizesEnabled = "setAutomaticSizesEnabled";
             internal const string loadAd = "loadAd";
             internal const string stopLoading = "stopLoading";
             internal const string destroy = "destroy";
