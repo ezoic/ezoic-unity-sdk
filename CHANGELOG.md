@@ -22,9 +22,12 @@ Uses native Ezoic SDK 1.35.0 on Android and iOS, pinned exactly (was 1.33.3), so
 
 ### Fixed
 - A banner that collapsed after a no-fill is retried by the native SDK again (up to 3 times while on screen). The hidden container around it held those retries back.
-- iOS: a banner that shows a smaller ad can go back to its full size on the next refresh. Its container no longer shrinks to the last ad.
+- iOS: the container around a banner no longer shrinks to the size of the last ad. The native SDK measures it to choose the sizes of the next refresh.
 - iOS: an adaptive banner is chosen for the width of the safe area, not the full screen.
 - iOS: `Show()` on a banner that was hidden and then collapsed is no longer ignored.
+
+### Known issues
+- iOS (native 1.35.0): after a smaller ad fills, later refreshes of that banner are limited to that ad's size. Set `AutomaticSizesEnabled = false` to keep a banner at one size.
 
 ## [1.34.1] - 2026-12-18
 
